@@ -147,13 +147,6 @@ td .sub{font-size:12px;color:var(--tinta2)}
 #fpanel:focus{outline:none}
 .fgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}
 .fgrid>div{min-width:0}
-.etapas{display:flex;flex-direction:column;gap:10px}
-.etapa{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.etapa b.ap{color:var(--tinta2)}
-.fase{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
-.fase.ahora{background:var(--lima);color:var(--navy)}
-.fase.despues{background:var(--suave);color:var(--tinta2);border:1px dashed #9DBAC0}
-.pr{background:var(--navy);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
 .sbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 64px;gap:12px;align-items:center;margin-bottom:12px}
 .sbar .tr{height:8px;background:#DCEBEE;border-radius:4px}
 .sbar .tr i{display:block;height:8px;border-radius:4px;background:var(--petroleo)}
@@ -237,7 +230,7 @@ const ESTADOS = { no:"No contactado", contactado:"Contactado", cita:"Cita agenda
 const EVT = { deteccion:"Detectada por el radar", estado:"Cambio de estado", util:"Marca de utilidad", etapa:"Cambio de etapa", novedad:"Novedad", contacto:"Contactos agregados" };
 const NIVELES = { 1:"Decisor identificado", 2:"Canal general", 3:"Contacto pendiente" };
 const CONTACTO = { completo:"Completo", parcial:"Parcial", sin_contacto:"Sin contacto" };
-const VERSION = "2026-12-03.2";
+const VERSION = "2026-12-03.3";
 const ORDEN0 = {semana:"contacto",cambios:"contacto",historico:"contacto",mes:"contacto"};
 const S = {
   fijada:null, yLista:null,
@@ -572,7 +565,9 @@ function conservar(fn){
 function renderFicha(){ if(S.vista==="ficha") conservar(()=>{ document.getElementById("contenido").innerHTML = vistaFicha(); }); }
 const PRECISION = { exacta:["Ubicación exacta","ok"], aproximada:["Ubicación aproximada","alerta"], no_publicada:["Ubicación no publicada","falta"] };
 const ROL_EMP = { desarrollador:"Desarrollador", constructora:"Constructora", gerencia:"Gerencia" };
-const mapaUrl = (dir, extra) => { const d = limpia(dir); if(!d) return ""; const q = (extra && !norm(d).includes(norm(extra))) ? d+", "+extra : d; return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q); };
+/* Dirección lista para buscar en Google Maps: sin notas entre paréntesis, sin lo que sigue a ";" (p. ej. "predio exacto no publicado") ni "municipio de" */
+const dirMapa = t => limpia(String(t||"").replace(/\([^)]*\)/g," ").split(";")[0].replace(/municipio de /gi,"").replace(/^predio (del|de la|de) /i,"")).replace(/\s+,/g,",").replace(/^[\s,.]+|[\s,.]+$/g,"");
+const mapaUrl = (dir, extra) => { const d = dirMapa(dir); if(!d) return ""; const q = (extra && !norm(d).includes(norm(extra))) ? d+", "+extra : d; return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q); };
 const verMapa = (u, t) => u ? `<div style="margin-top:6px"><a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t||"Ver en Google Maps")}</a></div>` : "";
 function bloqueUbicacion(o, empresas){
   const dirObra = nopub(o.obra_direccion) ? "" : limpia(o.obra_direccion);
@@ -611,13 +606,16 @@ function ftabsHTML(o, F){
     return `<button role="tab" id="ftab-${k}" data-ftab="${k}" aria-selected="${act===k}" aria-controls="fpanel" tabindex="${act===k?0:-1}">${t}${extra}</button>`;
   }).join("")}</div>`;
 }
-/* Etapas de la obra con la marca de cuándo aplican. Solo se muestra la línea Panel Rey (única que Bluwall ofrece por ahora). */
-function etapasObra(o){
-  const lista = [...etapasFam(o.familias_ahora).map(n=>[n,true]), ...etapasFam(o.familias_despues).map(n=>[n,false])]
-    .filter(([n],i,a)=>!/herramienta/i.test(n) && a.findIndex(x=>x[0]===n)===i);
-  if(!lista.length) return `<div class="vacio" style="padding:10px">Aún no hay etapas registradas.</div>`;
-  return `<div class="etapas">${lista.map(([n,ahora])=>`<div class="etapa"><span class="fase ${ahora?"ahora":"despues"}">${ahora?"Ahora":"Después"}</span><b${ahora?"":' class="ap"'}>${esc(n)}</b>${/instalaciones/i.test(n)?`<span class="pr">Línea Panel Rey</span>`:""}</div>`).join("")}</div>
-    <p class="sub" style="color:var(--tinta2);margin:10px 0 0">Por ahora Bluwall solo ofrece la línea Panel Rey. Aplica en la etapa de instalaciones y muros interiores.</p>`;
+/* Historial de seguimiento: detección y cambios de etapa que registra el Radar al actualizar las obras */
+function historialEtapas(o, F){
+  if(F.cargando) return `<div class="vacio" style="padding:10px">Cargando…</div>`;
+  const evs = F.eventos.filter(ev=>ev.tipo==="etapa" || ev.tipo==="deteccion");
+  const fila = ev => ev.tipo==="etapa"
+    ? `<div class="nota"><b>Cambio de etapa</b><br>${esc(limpia(ev.a)||"—")}${ev.de?`<div class="sub" style="color:var(--tinta2)">Antes: ${esc(limpia(ev.de))}</div>`:""}<small>${ts(ev.creado_en)}${ev.usuario?" · "+esc(ev.usuario):""}</small></div>`
+    : `<div class="nota"><b>Detectada por el radar</b>${ev.detalle?`<br>${esc(ev.detalle)}`:""}<br><small>${ts(ev.creado_en)}</small></div>`;
+  const hayCambio = evs.some(ev=>ev.tipo==="etapa");
+  return `${evs.length?evs.map(fila).join(""):`<div class="vacio" style="padding:10px">Aún no hay historial.</div>`}
+    ${hayCambio?"":`<p class="sub" style="color:var(--tinta2);margin:8px 0 0">Sin cambios de etapa desde la detección. El radar revisa cada semana si la obra cambió.</p>`}`;
 }
 function datosCanal(o){
   return [
@@ -628,13 +626,14 @@ function datosCanal(o){
   ];
 }
 const sinDato = '<span class="sub" style="color:var(--tinta2)">no publicado</span>';
-function panelResumen(o){
+function panelResumen(o, F){
   return `<div class="fgrid"><div>
     <section class="card"><h2>La obra</h2><dl class="kv">
       <dt>Etapa</dt><dd>${esc(o.etapa)}</dd><dt>Siguiente etapa</dt><dd>${esc(o.fecha_siguiente_etapa||"no publicado")}</dd>
       <dt>Tamaño</dt><dd>${esc(o.tamano)}</dd><dt>Valor potencial</dt><dd>${esc(o.valor_potencial)}</dd>
-      <dt>Confianza</dt><dd>${esc(confSolo(o.confianza))}</dd></dl></section>
-    <section class="card"><h2>En qué etapa va la obra</h2>${etapasObra(o)}</section>
+      <dt>Confianza</dt><dd>${esc(confSolo(o.confianza))}</dd>
+      <dt>Detectada</dt><dd>${fecha(o.primera_deteccion)}</dd><dt>Última revisión</dt><dd>${fecha(o.ultima_actualizacion)}</dd></dl></section>
+    <section class="card"><h2>Historial de etapas</h2>${historialEtapas(o,F)}</section>
   </div><div>
     <section class="card"><h2>Contacto</h2>${insCont(o)}
       <dl class="kv" style="margin-top:10px"><dt>Teléfono</dt><dd>${nopub(o.telefono_empresa)?sinDato:esc(o.telefono_empresa)}</dd></dl>
@@ -711,7 +710,7 @@ function vistaFicha(){
   const o = porId(S.ficha.id); if(!o) return `<div class="vacio">Obra no encontrada.<br><br><button class="btn" data-vista="semana">Ir a Esta semana</button></div>`;
   const F = S.ficha, e = !puede();
   const act = FTABS.some(x=>x[0]===S.fichaTab) ? S.fichaTab : "resumen";
-  const panel = act==="contacto" ? panelContacto(o,F,e) : act==="cadena" ? panelCadena(o,F) : act==="puntaje" ? panelPuntaje(o) : act==="notas" ? panelNotas(o,F,e) : panelResumen(o);
+  const panel = act==="contacto" ? panelContacto(o,F,e) : act==="cadena" ? panelCadena(o,F) : act==="puntaje" ? panelPuntaje(o) : act==="notas" ? panelNotas(o,F,e) : panelResumen(o,F);
   return `
   <button class="back" data-vista="${S.ultimaVista||"semana"}" data-volver>← Volver</button>
   ${e?`<div class="warn">Tu cuenta es de solo lectura: puedes consultar, no cambiar estados ni notas.</div>`:""}
