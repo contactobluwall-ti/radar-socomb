@@ -212,6 +212,10 @@ footer{max-width:1280px;margin:0 auto;padding:6px 20px 30px;color:var(--tinta2);
   .filtros label:first-child{flex-basis:100%}
   .filtros select,.filtros input{width:100%;max-width:none}
 }
+.card.correo h2{font-size:17px}.contacto-correo{border-top:1px solid var(--linea);padding-top:10px;margin-top:10px}.contacto-correo.hecho code,.contacto-correo.hecho details{opacity:.5}
+.linea-correo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.linea-correo code{background:var(--suave);padding:6px 8px;border-radius:4px;overflow-wrap:anywhere}
+.card.correo pre{white-space:pre-wrap;font-family:inherit;background:var(--suave);padding:12px;border-radius:6px}
+.card.correo .acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 </style>
 </head>
 <body>
@@ -230,11 +234,11 @@ const ESTADOS = { no:"No contactado", contactado:"Contactado", cita:"Cita agenda
 const EVT = { deteccion:"Detectada por el radar", estado:"Cambio de estado", util:"Marca de utilidad", etapa:"Cambio de etapa", novedad:"Novedad", contacto:"Contactos agregados" };
 const NIVELES = { 1:"Decisor identificado", 2:"Canal general", 3:"Contacto pendiente" };
 const CONTACTO = { completo:"Completo", parcial:"Parcial", sin_contacto:"Sin contacto" };
-const VERSION = "2026-12-03.3";
+const VERSION = "2026-12-04.1";
 const ORDEN0 = {semana:"contacto",cambios:"contacto",historico:"contacto",mes:"contacto"};
 const S = {
   fijada:null, yLista:null,
-  arranque:true, user:null, rol:null, obras:[], corridas:[], cargado:false, error:null,
+  arranque:true, user:null, rol:null, obras:[], corridas:[], borradores:[], sinBorradores:false, cargado:false, error:null,
   vista:"semana", ficha:null, recovery:false, modoLogin:"entrar",
   tabla:{
     semana:{q:"", f:{}, orden:"contacto", pag:1, por:10},
@@ -281,6 +285,8 @@ async function cargar(){
       sb.from("corridas").select("*").order("fecha",{ascending:true})
     ]);
     if(o.error || c.error){ S.error = (o.error||c.error).message; S.cargado = true; return; }
+    const b = await sb.from("borradores").select("*, contactos(correo_estado)").order("creado_en",{ascending:false}).order("id");
+    S.borradores = b.data || []; S.sinBorradores = !!b.error;
     S.obras = o.data; S.corridas = c.data; S.cargado = true;
   }catch(err){ S.error = "No se pudo conectar. Revisa tu internet."; S.cargado = true; }
 }
@@ -758,11 +764,49 @@ function pintar(){
   const tab = (k,t)=>`<button data-vista="${k}" ${S.vista===k||(S.vista==="ficha"&&k===S.ultimaVista)?'aria-current="page"':""}>${t}</button>`;
   app.innerHTML = `<header class="top"><div class="top-in">
       <div class="brand"><b>Radar SOCOMB</b><span>Construye Inteligente</span></div>
-      <nav class="tabs" aria-label="Secciones">${tab("semana","Esta semana")}${tab("mes","Mes")}${tab("historico","Histórico")}</nav>
+      <nav class="tabs" aria-label="Secciones">${tab("semana","Esta semana")}${tab("mes","Mes")}${tab("historico","Histórico")}${tab("correos","Correos")}</nav>
       <div class="user"><span>${esc(S.user.email)} · ${esc(S.rol)}</span><button data-salir>Salir</button></div></div></header>
     <main id="contenido">${!S.cargado?`<div class="vacio">Cargando obras…</div>`:S.error?`<div class="alerta">No se pudieron cargar los datos: ${esc(S.error)} <button class="btn sm" data-reintentar style="margin-left:10px">Reintentar</button></div>`:
-      S.vista==="ficha"?(S.ficha?vistaFicha():S.cargado?`<div class="vacio">Obra no encontrada.<br><br><button class="btn" data-vista="semana">Ir a Esta semana</button></div>`:`<div class="vacio">Abriendo ficha…</div>`):S.vista==="mes"?vistaMes():S.vista==="historico"?vistaHistorico():vistaSemana()}</main>
+      S.vista==="ficha"?(S.ficha?vistaFicha():S.cargado?`<div class="vacio">Obra no encontrada.<br><br><button class="btn" data-vista="semana">Ir a Esta semana</button></div>`:`<div class="vacio">Abriendo ficha…</div>`):S.vista==="correos"?vistaCorreos():S.vista==="mes"?vistaMes():S.vista==="historico"?vistaHistorico():vistaSemana()}</main>
     <footer>Uso interno · SOCOMB no garantiza obligaciones del contratista ni administra su dinero. · Versión ${VERSION}</footer>`;
+}
+
+/* ============ Correos (borradores del primer correo) ============ */
+function filaCorreo(b){
+  const ce = (b.contactos||{}).correo_estado;
+  const etq = ce==="verificado"?tag("Correo verificado","ok"):ce==="invalido"?tag("Correo inválido","mal"):tag("Correo sin verificar","alerta");
+  const copiar = (campo,t) => `<button class="btn sm" data-copiar="${b.id}|${campo}">${t}</button>`;
+  return `<div class="contacto-correo${b.enviado_en?" hecho":""}">
+    <p style="margin:0"><b>${esc(b.nombre)}</b> · ${esc(b.cargo||"")}</p>
+    <p class="linea-correo"><code>${esc(b.correo)}</code> ${etq} ${copiar("correo","Copiar")}</p>
+    <p class="linea-correo"><code>${esc(b.asunto)}</code> ${copiar("asunto","Copiar")}</p>
+    <details><summary>Ver mensaje y revisar</summary><pre>${esc(b.cuerpo)}</pre>${b.revisar?`<div class="warn"><b>Antes de enviar:</b> ${esc(b.revisar)}</div>`:""}</details>
+    <div class="acciones">${copiar("cuerpo","Copiar mensaje")}
+      <label><input type="checkbox" data-enviado="${b.id}" ${b.enviado_en?"checked":""} ${puede()?"":"disabled"}> Enviado${b.enviado_en?` · ${ts(b.enviado_en)}`:""}</label></div>
+  </div>`;
+}
+function vistaCorreos(){
+  if(S.sinBorradores) return `<div class="alerta">No se pudieron leer los borradores.</div>`;
+  const ids = [...new Set(S.borradores.map(b=>b.obra_id))].filter(porId);
+  if(!ids.length) return `<div class="vacio">Todavía no hay borradores.</div>`;
+  const hechos = S.borradores.filter(b=>b.enviado_en).length;
+  return `<p class="sub">${hechos} de ${S.borradores.length} contactos con correo enviado. Al marcar el primero de una obra, la obra pasa a Contactado.</p>${ids.map(id=>{ const o=porId(id);
+    return `<section class="card correo"><h2>${esc(o.obra)}</h2><p class="sub">${esc([o.ciudad,o.entidad].filter(Boolean).join(", "))} · ${tag(ESTADOS[o.estado]||o.estado,"aviso")} <button class="btn sm" data-ficha="${esc(o.id)}">Ver ficha</button></p>
+      ${S.borradores.filter(b=>b.obra_id===id).map(filaCorreo).join("")}</section>`; }).join("")}`;
+}
+async function copiarCorreo(clave){
+  const [id,campo] = clave.split("|"); const b = S.borradores.find(x=>x.id===+id); if(!b) return;
+  try{ await navigator.clipboard.writeText(b[campo]); toast("Copiado"); }
+  catch(e){ toast("No se pudo copiar: selecciona el texto y usa Ctrl+C","err"); }
+}
+async function marcarEnviado(id, si){
+  const b = S.borradores.find(x=>x.id===id); if(!b) return; const prev = b.enviado_en;
+  b.enviado_en = si ? new Date().toISOString() : null; render();
+  const {data,error} = await sb.from("borradores").update({enviado_en:b.enviado_en}).eq("id",id).select("id");
+  if(error||!data||!data.length){ b.enviado_en = prev; render(); return toast("No se pudo guardar","err"); }
+  const o = porId(b.obra_id);
+  if(si && o && o.estado==="no") cambiarEstado(o.id,"contactado");
+  else toast(si?"Marcado como enviado":"Marca quitada");
 }
 
 /* ============ Navegación ============ */
@@ -781,13 +825,13 @@ function abrirDesdeLista(id){
 function desdeHash(){
   const h = location.hash.slice(1), venia = S.vista==="ficha";
   if(h.startsWith("obra-")){ if(!venia) S.yLista = window.scrollY; S.ultimaVista = S.ultimaVista||"semana"; S.vista="ficha"; if(S.cargado&&porId(h.slice(5))) abrirFicha(h.slice(5)); else { S.ficha=null; render(); } }
-  else { S.vista = ["semana","mes","historico"].includes(h)?h:"semana"; S.ultimaVista=S.vista; S.ficha=null; S.fijada=null; render(); if(venia && S.yLista!=null) window.scrollTo(0,S.yLista); }
+  else { S.vista = ["semana","mes","historico","correos"].includes(h)?h:"semana"; S.ultimaVista=S.vista; S.ficha=null; S.fijada=null; render(); if(venia && S.yLista!=null) window.scrollTo(0,S.yLista); }
 }
 window.addEventListener("popstate", desdeHash);
 
 /* ============ Eventos (delegación) ============ */
 document.addEventListener("click", e=>{
-  const t = e.target.closest("[data-vista],[data-ficha],[data-ftab],[data-pag],[data-cc],[data-limpiar],[data-csv],[data-util],[data-dato],[data-correo],[data-corr],[data-nota],[data-salir],[data-modo],[data-reintentar]");
+  const t = e.target.closest("[data-vista],[data-ficha],[data-ftab],[data-pag],[data-cc],[data-limpiar],[data-csv],[data-util],[data-dato],[data-correo],[data-corr],[data-nota],[data-salir],[data-modo],[data-reintentar],[data-copiar]");
   if(!t) return;
   if(e.target.closest("[data-stop]") && t.dataset.ficha) return; // clic en el selector de estado no abre la ficha
   if("reintentar" in t.dataset) return reintentar();
@@ -798,6 +842,7 @@ document.addEventListener("click", e=>{
   if(t.dataset.cc!==undefined){ const [k,v]=t.dataset.cc.split("|"); const T=S.tabla[k]; if(v) T.f.contacto_estado=v; else delete T.f.contacto_estado; T.pag=1; S.fijada=null; return render(); }
   if(t.dataset.limpiar){ const T=S.tabla[t.dataset.limpiar]; T.q=""; T.f={}; T.orden=ORDEN0[t.dataset.limpiar]; T.pag=1; S.fijada=null; return render(); }
   if(t.dataset.csv) return descargarCSV(t.dataset.csv);
+  if(t.dataset.copiar) return copiarCorreo(t.dataset.copiar);
   if(t.dataset.util){ const [id,v]=t.dataset.util.split("|"); return marcarUtil(id,v); }
   if(t.dataset.dato){ const [id,v]=t.dataset.dato.split("|"); return marcarContacto(+id, v==="true"); }
   if(t.dataset.correo){ const [id,v]=t.dataset.correo.split("|"); return marcarCorreo(+id, v); }
@@ -811,6 +856,7 @@ document.addEventListener("change", e=>{
   if(!t.dataset.estado) S.fijada = null;
   if("mes" in t.dataset && t.tagName==="SELECT"){ S.mes=t.value; S.tabla.mes.pag=1; S.tabla.mes.q=""; S.tabla.mes.f={}; return render(); }
   if(t.dataset.estado) return cambiarEstado(t.dataset.estado, t.value);
+  if(t.dataset.enviado) return marcarEnviado(+t.dataset.enviado, t.checked);
   if(t.dataset.f){ const [k,c]=t.dataset.f.split("|"); S.tabla[k].f[c]=t.value; S.tabla[k].pag=1; return render(); }
   if(t.dataset.o){ S.tabla[t.dataset.o].orden=t.value; return render(); }
   if(t.dataset.por){ S.tabla[t.dataset.por].por=+t.value; S.tabla[t.dataset.por].pag=1; return render(); }
