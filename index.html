@@ -237,11 +237,11 @@ const ESTADOS = { no:"No contactado", contactado:"Contactado", cita:"Cita agenda
 const EVT = { deteccion:"Detectada por el radar", estado:"Cambio de estado", util:"Marca de utilidad", etapa:"Cambio de etapa", novedad:"Novedad", contacto:"Contactos agregados" };
 const NIVELES = { 1:"Decisor identificado", 2:"Canal general", 3:"Contacto pendiente" };
 const CONTACTO = { completo:"Completo", parcial:"Parcial", sin_contacto:"Sin contacto" };
-const VERSION = "2026-12-04.2";
+const VERSION = "2026-12-04.3";
 const ORDEN0 = {semana:"contacto",cambios:"contacto",historico:"contacto",mes:"contacto"};
 const S = {
   fijada:null, yLista:null,
-  arranque:true, user:null, rol:null, obras:[], corridas:[], borradores:[], sinBorradores:false, cargado:false, error:null,
+  arranque:true, user:null, rol:null, obras:[], corridas:[], borradores:[], sinBorradores:false, fc:{}, cargado:false, error:null,
   vista:"semana", ficha:null, recovery:false, modoLogin:"entrar",
   tabla:{
     semana:{q:"", f:{}, orden:"contacto", pag:1, por:10},
@@ -560,7 +560,7 @@ function resumenContactos(o, cs){
 function claveFoco(el){
   if(!el || el===document.body) return null;
   if(el.id) return "#"+el.id;
-  for(const a of ["data-cc","data-f","data-o","data-por","data-estado","data-q","data-mes","data-pag","data-util","data-dato","data-correo","data-corr","data-vista"]) if(el.hasAttribute(a)) return `[${a}="${CSS.escape(el.getAttribute(a))}"]`;
+  for(const a of ["data-cc","data-f","data-o","data-por","data-estado","data-q","data-mes","data-pag","data-util","data-dato","data-correo","data-corr","data-vista","data-fc"]) if(el.hasAttribute(a)) return `[${a}="${CSS.escape(el.getAttribute(a))}"]`;
   return null;
 }
 function conservar(fn){
@@ -792,11 +792,22 @@ function filaCorreo(b, i, grupo){
 function vistaCorreos(){
   if(S.sinBorradores) return `<div class="alerta">No se pudieron leer los borradores.</div>`;
   const clase = id => porId(id).clase || "—";
-  const ids = [...new Set(S.borradores.map(b=>b.obra_id))].filter(porId).sort((a,b)=>String(clase(a)).localeCompare(String(clase(b))));
-  if(!ids.length) return `<div class="vacio">Todavía no hay borradores.</div>`;
-  const hechos = S.borradores.filter(b=>b.enviado_en).length;
+  const todas = [...new Set(S.borradores.map(b=>b.obra_id))].filter(porId).sort((a,b)=>String(clase(a)).localeCompare(String(clase(b))));
+  if(!todas.length) return `<div class="vacio">Todavía no hay borradores.</div>`;
+  const pasa = (id,omitir) => ["entidad","estado","clase"].every(k=>k===omitir || !S.fc[k] || String(porId(id)[k])===S.fc[k]);
+  const sel = (k,lbl,fmt=x=>x) => {
+    const m = {}; todas.filter(id=>pasa(id,k)).forEach(id=>{ const v=porId(id)[k]; if(v) m[v]=(m[v]||0)+1; });
+    if(S.fc[k] && !m[S.fc[k]]) m[S.fc[k]] = 0;
+    const vals = Object.keys(m).sort((a,b)=>String(fmt(a)).localeCompare(String(fmt(b)),"es"));
+    return `<label>${lbl}<select data-fc="${k}"><option value="">Todos</option>${vals.map(v=>`<option value="${esc(v)}"${S.fc[k]===v?" selected":""}>${esc(fmt(v))} (${m[v]})</option>`).join("")}</select></label>`;
+  };
+  const ids = todas.filter(id=>pasa(id));
+  const rows = S.borradores.filter(b=>ids.includes(b.obra_id)), hechos = rows.filter(b=>b.enviado_en).length;
   const cuantas = k => ids.filter(id=>clase(id)===k).length;
-  return `<p class="sub">${hechos} de ${S.borradores.length} correos enviados · ${ids.length} obras (${["A","B","C"].filter(cuantas).map(k=>`${cuantas(k)} clase ${k}`).join(", ")}). Al marcar el primero de una obra, la obra pasa a Contactado.</p>${ids.map(id=>{ const o=porId(id); const grupo=S.borradores.filter(b=>b.obra_id===id);
+  const desglose = ["A","B","C"].filter(cuantas).map(k=>`${cuantas(k)} clase ${k}`).join(", ");
+  return `<div class="filtros">${sel("entidad","Entidad")}${sel("estado","Estado",k=>ESTADOS[k]||k)}${sel("clase","Clase")}
+      ${Object.values(S.fc).some(Boolean)?`<button class="btn sm" data-limpiar-correos>Limpiar filtros</button>`:""}</div>
+    <p class="sub">${hechos} de ${rows.length} correos enviados · ${ids.length} obras${desglose?` (${desglose})`:""}. Al marcar el primero de una obra, la obra pasa a Contactado.</p>${ids.length?"":`<div class="vacio">Ninguna obra coincide con los filtros.</div>`}${ids.map(id=>{ const o=porId(id); const grupo=S.borradores.filter(b=>b.obra_id===id);
     return `<section class="card correo"><div class="quien"><h2>${tag("Clase "+esc(clase(id)), clase(id)==="A"?"ok":"aviso")} ${esc(o.obra)}</h2><button class="btn sm" data-ficha="${esc(o.id)}">Ver ficha</button></div>
       <div class="sub">${esc([o.ciudad,o.entidad].filter(Boolean).join(", "))} · ${esc(ESTADOS[o.estado]||o.estado)}</div>
       ${grupo.map((b,i)=>filaCorreo(b,i,grupo)).join("")}</section>`; }).join("")}`;
@@ -842,7 +853,7 @@ window.addEventListener("popstate", desdeHash);
 
 /* ============ Eventos (delegación) ============ */
 document.addEventListener("click", e=>{
-  const t = e.target.closest("[data-vista],[data-ficha],[data-ftab],[data-pag],[data-cc],[data-limpiar],[data-csv],[data-util],[data-dato],[data-correo],[data-corr],[data-nota],[data-salir],[data-modo],[data-reintentar],[data-copiar]");
+  const t = e.target.closest("[data-vista],[data-ficha],[data-ftab],[data-pag],[data-cc],[data-limpiar],[data-csv],[data-util],[data-dato],[data-correo],[data-corr],[data-nota],[data-salir],[data-modo],[data-reintentar],[data-copiar],[data-limpiar-correos]");
   if(!t) return;
   if(e.target.closest("[data-stop]") && t.dataset.ficha) return; // clic en el selector de estado no abre la ficha
   if("reintentar" in t.dataset) return reintentar();
@@ -854,6 +865,7 @@ document.addEventListener("click", e=>{
   if(t.dataset.limpiar){ const T=S.tabla[t.dataset.limpiar]; T.q=""; T.f={}; T.orden=ORDEN0[t.dataset.limpiar]; T.pag=1; S.fijada=null; return render(); }
   if(t.dataset.csv) return descargarCSV(t.dataset.csv);
   if(t.dataset.copiar) return copiarCorreo(t.dataset.copiar);
+  if("limpiarCorreos" in t.dataset){ S.fc={}; return render(); }
   if(t.dataset.util){ const [id,v]=t.dataset.util.split("|"); return marcarUtil(id,v); }
   if(t.dataset.dato){ const [id,v]=t.dataset.dato.split("|"); return marcarContacto(+id, v==="true"); }
   if(t.dataset.correo){ const [id,v]=t.dataset.correo.split("|"); return marcarCorreo(+id, v); }
@@ -868,6 +880,7 @@ document.addEventListener("change", e=>{
   if("mes" in t.dataset && t.tagName==="SELECT"){ S.mes=t.value; S.tabla.mes.pag=1; S.tabla.mes.q=""; S.tabla.mes.f={}; return render(); }
   if(t.dataset.estado) return cambiarEstado(t.dataset.estado, t.value);
   if(t.dataset.enviado) return marcarEnviado(+t.dataset.enviado, t.checked);
+  if(t.dataset.fc){ S.fc[t.dataset.fc]=t.value; return render(); }
   if(t.dataset.f){ const [k,c]=t.dataset.f.split("|"); S.tabla[k].f[c]=t.value; S.tabla[k].pag=1; return render(); }
   if(t.dataset.o){ S.tabla[t.dataset.o].orden=t.value; return render(); }
   if(t.dataset.por){ S.tabla[t.dataset.por].por=+t.value; S.tabla[t.dataset.por].pag=1; return render(); }
