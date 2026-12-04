@@ -212,10 +212,13 @@ footer{max-width:1280px;margin:0 auto;padding:6px 20px 30px;color:var(--tinta2);
   .filtros label:first-child{flex-basis:100%}
   .filtros select,.filtros input{width:100%;max-width:none}
 }
-.card.correo h2{font-size:17px}.contacto-correo{border-top:1px solid var(--linea);padding-top:10px;margin-top:10px}.contacto-correo.hecho code,.contacto-correo.hecho details{opacity:.5}
-.linea-correo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.linea-correo code{background:var(--suave);padding:6px 8px;border-radius:4px;overflow-wrap:anywhere}
+.card.correo{padding:12px 14px;margin-bottom:10px}.card.correo h2{font-size:15px}
+.quien{display:flex;justify-content:space-between;align-items:center;gap:10px}.quien label{white-space:nowrap}
+.contacto-correo{border-top:1px solid var(--linea);padding-top:8px;margin-top:8px}.contacto-correo.hecho .linea-correo,.contacto-correo.hecho .acciones{opacity:.45}
+.linea-correo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}.linea-correo code{overflow-wrap:anywhere}.linea-correo .tag{margin:0}
+.card.correo .acciones{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
 .card.correo pre{white-space:pre-wrap;font-family:inherit;background:var(--suave);padding:12px;border-radius:6px}
-.card.correo .acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+@media(max-width:600px){.quien{align-items:flex-start}.card.correo .acciones .btn{flex:1;padding-left:4px;padding-right:4px}}
 </style>
 </head>
 <body>
@@ -234,7 +237,7 @@ const ESTADOS = { no:"No contactado", contactado:"Contactado", cita:"Cita agenda
 const EVT = { deteccion:"Detectada por el radar", estado:"Cambio de estado", util:"Marca de utilidad", etapa:"Cambio de etapa", novedad:"Novedad", contacto:"Contactos agregados" };
 const NIVELES = { 1:"Decisor identificado", 2:"Canal general", 3:"Contacto pendiente" };
 const CONTACTO = { completo:"Completo", parcial:"Parcial", sin_contacto:"Sin contacto" };
-const VERSION = "2026-12-04.1";
+const VERSION = "2026-12-04.2";
 const ORDEN0 = {semana:"contacto",cambios:"contacto",historico:"contacto",mes:"contacto"};
 const S = {
   fijada:null, yLista:null,
@@ -313,7 +316,7 @@ async function guardarObra(id, campos, etiqueta, deshacer){
     Object.assign(o, prev); render();
     toast("No se pudo guardar"+(error?": "+error.message:": tu cuenta no tiene permiso de edición."),"err"); return;
   }
-  toast(etiqueta, "ok", deshacer ? ()=>guardarObra(id, prev, "Cambio deshecho") : null);
+  toast(etiqueta, "ok", typeof deshacer==="function" ? deshacer : deshacer ? ()=>guardarObra(id, prev, "Cambio deshecho") : null);
 }
 const cambiarEstado = (id,v) => { const o=porId(id); if(!o||o.estado===v) return; S.fijada=id; guardarObra(id,{estado:v},`${o.obra.split("(")[0].trim()}: ${ESTADOS[v]}`,true); };
 const marcarUtil = (id,v) => { const o=porId(id); const nuevo = o.util===v ? null : v; guardarObra(id,{util:nuevo}, nuevo==="util"?"Marcada como útil":nuevo==="no_util"?"Marcada como no útil":"Marca quitada", true); };
@@ -772,27 +775,31 @@ function pintar(){
 }
 
 /* ============ Correos (borradores del primer correo) ============ */
-function filaCorreo(b){
+function filaCorreo(b, i, grupo){
   const ce = (b.contactos||{}).correo_estado;
-  const etq = ce==="verificado"?tag("Correo verificado","ok"):ce==="invalido"?tag("Correo inválido","mal"):tag("Correo sin verificar","alerta");
+  const etq = ce==="verificado"?tag("Verificado","ok"):ce==="invalido"?tag("Inválido","mal"):tag("Sin verificar","alerta");
   const copiar = (campo,t) => `<button class="btn sm" data-copiar="${b.id}|${campo}">${t}</button>`;
+  // los contactos de respaldo heredan las advertencias de la obra
+  const revisar = i && /^Contacto de respaldo/.test(b.revisar||"") ? `${grupo[0].revisar||""} ${b.revisar}` : (b.revisar||"");
   return `<div class="contacto-correo${b.enviado_en?" hecho":""}">
-    <p style="margin:0"><b>${esc(b.nombre)}</b> · ${esc(b.cargo||"")}</p>
-    <p class="linea-correo"><code>${esc(b.correo)}</code> ${etq} ${copiar("correo","Copiar")}</p>
-    <p class="linea-correo"><code>${esc(b.asunto)}</code> ${copiar("asunto","Copiar")}</p>
-    <details><summary>Ver mensaje y revisar</summary><pre>${esc(b.cuerpo)}</pre>${b.revisar?`<div class="warn"><b>Antes de enviar:</b> ${esc(b.revisar)}</div>`:""}</details>
-    <div class="acciones">${copiar("cuerpo","Copiar mensaje")}
+    <div class="quien"><span><b>${esc(b.nombre)}</b> · ${esc(b.cargo||"")}</span>
       <label><input type="checkbox" data-enviado="${b.id}" ${b.enviado_en?"checked":""} ${puede()?"":"disabled"}> Enviado${b.enviado_en?` · ${ts(b.enviado_en)}`:""}</label></div>
+    <div class="linea-correo"><code>${esc(b.correo)}</code> ${etq}</div>
+    <div class="acciones">${copiar("correo","Copiar correo")}${copiar("asunto","Copiar asunto")}${copiar("cuerpo","Copiar mensaje")}</div>
+    <details><summary>Ver mensaje y revisar</summary><p><b>Asunto:</b> ${esc(b.asunto)}</p><pre>${esc(b.cuerpo)}</pre>${revisar?`<div class="warn"><b>Antes de enviar:</b> ${esc(revisar)}</div>`:""}</details>
   </div>`;
 }
 function vistaCorreos(){
   if(S.sinBorradores) return `<div class="alerta">No se pudieron leer los borradores.</div>`;
-  const ids = [...new Set(S.borradores.map(b=>b.obra_id))].filter(porId);
+  const clase = id => porId(id).clase || "—";
+  const ids = [...new Set(S.borradores.map(b=>b.obra_id))].filter(porId).sort((a,b)=>String(clase(a)).localeCompare(String(clase(b))));
   if(!ids.length) return `<div class="vacio">Todavía no hay borradores.</div>`;
   const hechos = S.borradores.filter(b=>b.enviado_en).length;
-  return `<p class="sub">${hechos} de ${S.borradores.length} contactos con correo enviado. Al marcar el primero de una obra, la obra pasa a Contactado.</p>${ids.map(id=>{ const o=porId(id);
-    return `<section class="card correo"><h2>${esc(o.obra)}</h2><p class="sub">${esc([o.ciudad,o.entidad].filter(Boolean).join(", "))} · ${tag(ESTADOS[o.estado]||o.estado,"aviso")} <button class="btn sm" data-ficha="${esc(o.id)}">Ver ficha</button></p>
-      ${S.borradores.filter(b=>b.obra_id===id).map(filaCorreo).join("")}</section>`; }).join("")}`;
+  const cuantas = k => ids.filter(id=>clase(id)===k).length;
+  return `<p class="sub">${hechos} de ${S.borradores.length} correos enviados · ${ids.length} obras (${["A","B","C"].filter(cuantas).map(k=>`${cuantas(k)} clase ${k}`).join(", ")}). Al marcar el primero de una obra, la obra pasa a Contactado.</p>${ids.map(id=>{ const o=porId(id); const grupo=S.borradores.filter(b=>b.obra_id===id);
+    return `<section class="card correo"><div class="quien"><h2>${tag("Clase "+esc(clase(id)), clase(id)==="A"?"ok":"aviso")} ${esc(o.obra)}</h2><button class="btn sm" data-ficha="${esc(o.id)}">Ver ficha</button></div>
+      <div class="sub">${esc([o.ciudad,o.entidad].filter(Boolean).join(", "))} · ${esc(ESTADOS[o.estado]||o.estado)}</div>
+      ${grupo.map((b,i)=>filaCorreo(b,i,grupo)).join("")}</section>`; }).join("")}`;
 }
 async function copiarCorreo(clave){
   const [id,campo] = clave.split("|"); const b = S.borradores.find(x=>x.id===+id); if(!b) return;
@@ -805,7 +812,11 @@ async function marcarEnviado(id, si){
   const {data,error} = await sb.from("borradores").update({enviado_en:b.enviado_en}).eq("id",id).select("id");
   if(error||!data||!data.length){ b.enviado_en = prev; render(); return toast("No se pudo guardar","err"); }
   const o = porId(b.obra_id);
-  if(si && o && o.estado==="no") cambiarEstado(o.id,"contactado");
+  if(si && o && o.estado==="no"){
+    S.fijada=o.id;
+    // "Deshacer" quita las dos cosas: la casilla y el estado de la obra
+    await guardarObra(o.id,{estado:"contactado"},`${o.obra.split("(")[0].trim()}: Contactado`, async()=>{ await marcarEnviado(id,false); await guardarObra(o.id,{estado:"no"},"Cambio deshecho"); });
+  }
   else toast(si?"Marcado como enviado":"Marca quitada");
 }
 
