@@ -132,6 +132,39 @@ td .sub{font-size:12px;color:var(--tinta2)}
 .nota small{color:var(--tinta2)}
 .warn{background:#FFF3DA;border:1px solid #E8C777;border-radius:6px;padding:10px 12px;color:#5A3A00;margin-bottom:14px}
 .alerta{background:#FBE9E9;border:1px solid #E3A9A9;color:var(--rojo);padding:10px 12px;border-radius:6px;margin-bottom:12px}
+/* Ficha con pestañas */
+.fhead{padding:16px 16px 0;overflow:hidden}
+.fhead-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.fhead h1{font-size:26px;overflow-wrap:anywhere}
+.fhead p{margin:2px 0 0;color:var(--tinta2)}
+.fscore{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fscore .n{font-family:'Space Grotesk',sans-serif;font-size:40px;font-weight:700;line-height:1;color:var(--navy)}
+.fctl{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}
+.ftabs{display:flex;gap:4px;margin:16px -16px 0;padding:0 16px;border-top:1px solid var(--linea);background:#F7FBFC;overflow-x:auto}
+.ftabs button{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--tinta2);font-weight:600;white-space:nowrap}
+.ftabs button[aria-selected="true"]{color:var(--navy);font-weight:800;border-bottom-color:var(--petroleo)}
+.ftabs .n{background:var(--menta);color:var(--navy);border-radius:999px;font-size:11px;font-weight:800;padding:1px 8px}
+#fpanel:focus{outline:none}
+.fgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}
+.fgrid>div{min-width:0}
+.etapas{display:flex;flex-direction:column;gap:10px}
+.etapa{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.etapa b.ap{color:var(--tinta2)}
+.fase{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
+.fase.ahora{background:var(--lima);color:var(--navy)}
+.fase.despues{background:var(--suave);color:var(--tinta2);border:1px dashed #9DBAC0}
+.pr{background:var(--navy);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.sbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 64px;gap:12px;align-items:center;margin-bottom:12px}
+.sbar .tr{height:8px;background:#DCEBEE;border-radius:4px}
+.sbar .tr i{display:block;height:8px;border-radius:4px;background:var(--petroleo)}
+.sbar b{text-align:right;font-variant-numeric:tabular-nums}
+.escala{position:relative;padding-top:26px}
+.escala .marca{position:absolute;top:0;transform:translateX(-50%);font-size:13px;color:var(--navy)}
+.escala .marca::after{content:"";display:block;width:3px;height:18px;background:var(--navy);margin:2px auto 0}
+.escala .franjas{display:flex;height:14px;border-radius:7px;overflow:hidden}
+.escala .franjas i{display:block;height:14px}
+.escala .ejes{display:flex;justify-content:space-between;font-size:12px;color:var(--tinta2);margin-top:6px}
+@media (max-width:820px){.fgrid{grid-template-columns:1fr}.sbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 56px}.fhead h1{font-size:22px}}
 /* Gráfica */
 .bars{display:flex;align-items:flex-end;gap:14px;height:260px;padding:30px 8px 0;border-bottom:2px solid var(--linea)}
 .bar{flex:1;max-width:90px;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;position:relative}
@@ -204,7 +237,7 @@ const ESTADOS = { no:"No contactado", contactado:"Contactado", cita:"Cita agenda
 const EVT = { deteccion:"Detectada por el radar", estado:"Cambio de estado", util:"Marca de utilidad", etapa:"Cambio de etapa", novedad:"Novedad", contacto:"Contactos agregados" };
 const NIVELES = { 1:"Decisor identificado", 2:"Canal general", 3:"Contacto pendiente" };
 const CONTACTO = { completo:"Completo", parcial:"Parcial", sin_contacto:"Sin contacto" };
-const VERSION = "2026-12-03.1";
+const VERSION = "2026-12-03.2";
 const ORDEN0 = {semana:"contacto",cambios:"contacto",historico:"contacto",mes:"contacto"};
 const S = {
   fijada:null, yLista:null,
@@ -310,7 +343,7 @@ async function agregarNota(){
   const t = document.getElementById("nota-nueva"); const texto = t.value.trim(); if(!texto) return;
   const {error} = await sb.from("notas").insert({obra_id:S.ficha.id, texto});
   if(error) return toast("No se pudo guardar la nota: "+error.message,"err");
-  t.value=""; await abrirFicha(S.ficha.id, true); toast("Nota guardada");
+  t.value=""; S.notaBorrador=""; await abrirFicha(S.ficha.id, true); toast("Nota guardada");
 }
 
 /* ============ Filtro / orden / paginación ============ */
@@ -476,7 +509,7 @@ function vistaMes(){
 /* ============ Ficha ============ */
 async function abrirFicha(id, silencioso){
   const o = porId(id); if(!o) return;
-  if(!silencioso){ const nn=document.getElementById("nota-nueva"); if(nn) nn.value=""; S.ficha = {id, contactos:[], empresas:[], notas:[], eventos:[], cargando:true}; render(); window.scrollTo(0,0); }
+  if(!silencioso){ const nn=document.getElementById("nota-nueva"); if(nn) nn.value=""; S.fichaTab="resumen"; S.notaBorrador=""; S.ficha = {id, contactos:[], empresas:[], notas:[], eventos:[], cargando:true}; render(); window.scrollTo(0,0); }
   const [c,n,e,em] = await Promise.all([
     sb.from("contactos").select("*").eq("obra_id",id).order("id"),
     sb.from("notas").select("*").eq("obra_id",id).order("creado_en",{ascending:false}),
@@ -564,49 +597,59 @@ function bloqueUbicacion(o, empresas){
     <h3 style="font-size:14px;margin:14px 0 6px">Oficinas de la cadena (para visitas)</h3>${tabla}
     <p class="sub" style="color:var(--tinta2);margin-bottom:0">Solo domicilios de empresas y de obras. Las direcciones marcadas "por validar" salen de directorios: confírmalas antes de ir.</p></section>`;
 }
-function vistaFicha(){
-  const o = porId(S.ficha.id); if(!o) return `<div class="vacio">Obra no encontrada.<br><br><button class="btn" data-vista="semana">Ir a Esta semana</button></div>`;
-  const F = S.ficha, e = !puede();
-  const fuentes = String(o.fuente_url||"").split(/\s*;\s*/).filter(Boolean);
-  const canal = [
+const FTABS = [["resumen","Resumen"],["contacto","Contacto"],["cadena","Cadena y ubicación"],["puntaje","Puntaje y fuentes"],["notas","Notas"]];
+function cambiarFTab(k){
+  const nn = document.getElementById("nota-nueva"); if(nn) S.notaBorrador = nn.value;
+  S.fichaTab = k; renderFicha();
+  const b = document.getElementById("ftab-"+k); if(b) b.focus({preventScroll:true});
+}
+function ftabsHTML(o, F){
+  const act = S.fichaTab || "resumen";
+  return `<div class="ftabs" role="tablist" aria-label="Secciones de la ficha">${FTABS.map(([k,t])=>{
+    const extra = k==="contacto" ? `<span class="cb ${esc(o.contacto_estado||"sin_contacto")}">${esc(CONTACTO[o.contacto_estado]||"—")}</span>`
+      : k==="notas" && !F.cargando ? `<span class="n">${F.notas.length}</span>` : "";
+    return `<button role="tab" id="ftab-${k}" data-ftab="${k}" aria-selected="${act===k}" aria-controls="fpanel" tabindex="${act===k?0:-1}">${t}${extra}</button>`;
+  }).join("")}</div>`;
+}
+/* Etapas de la obra con la marca de cuándo aplican. Solo se muestra la línea Panel Rey (única que Bluwall ofrece por ahora). */
+function etapasObra(o){
+  const lista = [...etapasFam(o.familias_ahora).map(n=>[n,true]), ...etapasFam(o.familias_despues).map(n=>[n,false])]
+    .filter(([n],i,a)=>!/herramienta/i.test(n) && a.findIndex(x=>x[0]===n)===i);
+  if(!lista.length) return `<div class="vacio" style="padding:10px">Aún no hay etapas registradas.</div>`;
+  return `<div class="etapas">${lista.map(([n,ahora])=>`<div class="etapa"><span class="fase ${ahora?"ahora":"despues"}">${ahora?"Ahora":"Después"}</span><b${ahora?"":' class="ap"'}>${esc(n)}</b>${/instalaciones/i.test(n)?`<span class="pr">Línea Panel Rey</span>`:""}</div>`).join("")}</div>
+    <p class="sub" style="color:var(--tinta2);margin:10px 0 0">Por ahora Bluwall solo ofrece la línea Panel Rey. Aplica en la etapa de instalaciones y muros interiores.</p>`;
+}
+function datosCanal(o){
+  return [
     ["Teléfono", nopub(o.telefono_empresa)?null:esc(o.telefono_empresa)],
     ["Correo", nopub(o.correo_empresa)?null:esc(o.correo_empresa)],
     ["Sitio web", nopub(o.sitio_web)?null:link(String(o.sitio_web).match(/https?:\/\/\S+/)?.[0]||"", o.sitio_web)],
     ["LinkedIn empresa", nopub(o.linkedin_empresa)?null:link(String(o.linkedin_empresa).match(/https?:\/\/\S+/)?.[0]||"", "Ver página de la empresa")]
   ];
-  return `
-  <button class="back" data-vista="${S.ultimaVista||"semana"}" data-volver>← Volver</button>
-  <div class="lead"><div><h1>${esc(o.obra)}</h1>
-    <p>${esc(o.id)} · ${esc(o.categoria)} · ${esc(o.ciudad)}, ${esc(o.entidad)}</p></div>
-    <div><span class="badge ${esc(o.clase)}">Clase ${esc(o.clase)}</span> <b style="font-size:20px">${esc(o.puntos)}</b> <span class="sub">puntos</span> ${o.potencial_a?`<span class="pill" title="Sería clase A si tuviera contacto completo">Potencial A</span>`:""}<div style="margin-top:4px;text-align:right">${insCont(o)}</div></div></div>
-  ${e?`<div class="warn">Tu cuenta es de solo lectura: puedes consultar, no cambiar estados ni notas.</div>`:""}
-  ${/^grave/i.test(String(o.riesgo||"").trim())?`<div class="alerta"><b>Señal de riesgo:</b> ${esc(o.riesgo)}</div>`:""}
-  <section class="card"><div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end">
-    <label style="font-weight:700;font-size:12px;color:var(--tinta2)">Estado<br><select data-estado="${esc(o.id)}" class="est ${esc(o.estado)}" ${e?"disabled":""}>${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}"${o.estado===k?" selected":""}>${v}</option>`).join("")}</select></label>
-    <div><div style="font-weight:700;font-size:12px;color:var(--tinta2);margin-bottom:3px">¿Fue útil esta obra?</div>
-      <div class="seg"><button data-util="${esc(o.id)}|util" aria-pressed="${o.util==="util"}" ${e?"disabled":""}>Útil</button><button data-util="${esc(o.id)}|no_util" aria-pressed="${o.util==="no_util"}" ${e?"disabled":""}>No útil</button></div></div>
-    ${o.estado_cambiado_en?`<div class="sub" style="color:var(--tinta2)">Último cambio de estado: ${ts(o.estado_cambiado_en)}${o.estado_cambiado_por?" · "+esc(o.estado_cambiado_por):""}</div>`:""}
-  </div></section>
-  <div class="grid2">
+}
+const sinDato = '<span class="sub" style="color:var(--tinta2)">no publicado</span>';
+function panelResumen(o){
+  return `<div class="fgrid"><div>
     <section class="card"><h2>La obra</h2><dl class="kv">
       <dt>Etapa</dt><dd>${esc(o.etapa)}</dd><dt>Siguiente etapa</dt><dd>${esc(o.fecha_siguiente_etapa||"no publicado")}</dd>
       <dt>Tamaño</dt><dd>${esc(o.tamano)}</dd><dt>Valor potencial</dt><dd>${esc(o.valor_potencial)}</dd>
-      <dt>Familias ahora</dt><dd>${etapasFam(o.familias_ahora).map(x=>`<span class="chip">${esc(x)}</span>`).join("")}<div class="sub" style="color:var(--tinta2)">${esc(o.familias_ahora)}</div></dd>
-      <dt>Familias después</dt><dd>${etapasFam(o.familias_despues).map(x=>`<span class="chip">${esc(x)}</span>`).join("")}</dd>
-      <dt>LEED</dt><dd>${esc(o.leed)}</dd><dt>Marcas</dt><dd>${esc(o.marcas)}</dd><dt>Riesgo</dt><dd>${esc(o.riesgo)}</dd>
-      <dt>Fuentes</dt><dd>${fuentes.map(u=>seguro(u)?link(u,u.replace(/^https?:\/\/(www\.)?/,"").slice(0,60)):esc(u)).join("<br>")}<div class="sub" style="color:var(--tinta2)">Fecha de la fuente: ${esc(o.fecha_fuente)}</div></dd>
-      <dt>Confianza</dt><dd>${esc(confSolo(o.confianza))}</dd>
-      <dt>Puntos</dt><dd><b>${esc(o.puntos)}</b> = ${esc(o.puntos_base??"—")} base + ${esc(o.contacto_pts??0)} de contacto<div class="sub" style="color:var(--tinta2)">Base: ${esc(desglose(o.confianza)||"desglose no publicado")} (familias 25 · tamaño 20 · tipo 15 · confianza 10). Contacto: completo 30, LinkedIn o correo 15, decisor 10, canal general 6.</div></dd>
-    </dl></section>
-    <section class="card"><h2>Cadena y contacto</h2><dl class="kv">
-      <dt>Desarrollador</dt><dd>${esc(o.desarrollador)}</dd><dt>Constructora</dt><dd>${esc(o.constructora)}</dd><dt>Cadena</dt><dd>${esc(o.cadena)}</dd>
-      <dt>Contacto</dt><dd>${insCont(o)}<div class="sub" style="color:var(--tinta2)">Completo = un decisor con perfil de LinkedIn y correo de trabajo.</div></dd>
-      ${canal.map(([k,v])=>`<dt>${k}</dt><dd>${v||'<span class="sub" style="color:var(--tinta2)">no publicado</span>'}</dd>`).join("")}
-    </dl></section>
+      <dt>Confianza</dt><dd>${esc(confSolo(o.confianza))}</dd></dl></section>
+    <section class="card"><h2>En qué etapa va la obra</h2>${etapasObra(o)}</section>
+  </div><div>
+    <section class="card"><h2>Contacto</h2>${insCont(o)}
+      <dl class="kv" style="margin-top:10px"><dt>Teléfono</dt><dd>${nopub(o.telefono_empresa)?sinDato:esc(o.telefono_empresa)}</dd></dl>
+      <p style="margin:10px 0 0"><button class="btn sm" data-ftab="contacto">Ver contacto completo</button></p></section>
+    <section class="card"><h2>Riesgos</h2><p style="margin:0">${esc(o.riesgo||"no publicado")}</p></section>
+  </div></div>`;
+}
+function panelContacto(o, F, e){
+  return `<div class="grid2">
+    <section class="card"><h2>Estado del contacto</h2>
+      ${F.cargando?"":resumenContactos(o,F.contactos)}
+      <p class="sub" style="color:var(--tinta2);margin:0">Completo = un decisor con perfil de LinkedIn y correo de trabajo.${o.contacto_falta?` Falta: ${esc(o.contacto_falta)}.`:""}</p></section>
+    <section class="card"><h2>Canal general</h2><dl class="kv">${datosCanal(o).map(([k,v])=>`<dt>${k}</dt><dd>${v||sinDato}</dd>`).join("")}</dl></section>
   </div>
-  ${F.cargando?"":bloqueUbicacion(o, F.empresas)}
   <section class="card"><h2>Personas de contacto</h2>
-    ${F.cargando?"":resumenContactos(o,F.contactos)}
     <p class="sub" style="color:var(--tinta2);margin-top:0">Marca cada dato como correcto o incorrecto cuando lo compruebes; así el radar aprende qué datos sirven.</p>
     ${F.cargando?"<div class='vacio'>Cargando…</div>":F.contactos.length?`<div class="tw"><table class="resp"><thead><tr><th>Nombre</th><th>Cargo</th><th>Datos conseguidos</th><th>¿Dato correcto?</th><th>Corrección</th></tr></thead><tbody>
       ${F.contactos.map(c=>`<tr>
@@ -614,12 +657,48 @@ function vistaFicha(){
         <td data-l="Datos" class="datos-c">${etiquetasContacto(c)}</td>
         <td data-l="¿Correcto?"><div class="seg"><button data-dato="${c.id}|true" aria-pressed="${c.dato_ok===true}" ${e?"disabled":""}>Sí</button><button data-dato="${c.id}|false" aria-pressed="${c.dato_ok===false}" ${e?"disabled":""}>No</button></div></td>
         <td data-l="Corrección"><input type="text" id="corr-${c.id}" value="${esc(c.corregido||"")}" placeholder="Dato correcto" ${e?"disabled":""} style="width:100%;margin-bottom:4px"> ${e?"":`<button class="btn sm" data-corr="${c.id}">Guardar</button>`}</td></tr>`).join("")}
-      </tbody></table></div>`:`<div class="vacio">Aún no hay personas de contacto estructuradas para esta obra.</div>`}
+      </tbody></table></div>`:`<div class="vacio">Todavía no hay un decisor identificado. Solo se guarda a una persona con nombre completo, cargo publicado, vínculo vigente con la cadena de la obra y un rol que decida compras.</div>`}
     ${!nopub(o.decisores)?`<details style="margin-top:10px"><summary>Resumen completo de la búsqueda de decisores</summary><p>${esc(o.decisores)}</p><p class="sub" style="color:var(--tinta2)">Búsquedas realizadas: ${esc(o.contactos_buscados)}<br>Enriquecimiento externo: ${esc(o.enriquecimiento)}</p></details>`:`<p class="sub" style="color:var(--tinta2)">Búsquedas realizadas: ${esc(o.contactos_buscados)}</p>`}
-  </section>
-  <div class="grid2">
+  </section>`;
+}
+function panelCadena(o, F){
+  return `<section class="card"><h2>Cadena de la obra</h2><dl class="kv">
+      <dt>Desarrollador</dt><dd>${esc(o.desarrollador)}</dd><dt>Constructora</dt><dd>${esc(o.constructora)}</dd><dt>Cadena</dt><dd>${esc(o.cadena)}</dd></dl></section>
+    ${F.cargando?`<div class="vacio">Cargando…</div>`:bloqueUbicacion(o, F.empresas)}`;
+}
+const PARTES_PUNTOS = ["Familias que aplican","Tamaño","Tipo de obra","Confianza de la fuente"];
+function barraPuntos(nombre, v, mx, aviso){
+  const pct = mx ? Math.max(0, Math.min(100, Math.round(100*v/mx))) : 0;
+  return `<div class="sbar"><span>${esc(nombre)}</span><div class="tr"><i style="width:${pct}%${aviso?";background:var(--cafe)":""}"></i></div><b>${esc(v)} / ${esc(mx)}</b></div>`;
+}
+function panelPuntaje(o){
+  const fuentes = String(o.fuente_url||"").split(/\s*;\s*/).filter(Boolean);
+  const partes = (desglose(o.confianza).match(/\d+\s*\/\s*\d+/g)||[]).map(x=>x.split("/").map(n=>+n.trim()));
+  const pts = Number(o.puntos)||0;
+  const cp = Number(o.contacto_pts)||0;
+  return `<div class="fgrid"><div>
+    <section class="card"><h2>Cómo se calculó el puntaje</h2>
+      <p style="margin:0 0 12px;color:var(--tinta2)"><b style="color:var(--navy)">${esc(o.puntos)}</b> = ${esc(o.puntos_base??"—")} de base + ${esc(o.contacto_pts??0)} de contacto</p>
+      ${partes.length===4?partes.map((p,i)=>barraPuntos(PARTES_PUNTOS[i],p[0],p[1])).join(""):`<p class="sub" style="color:var(--tinta2)">Base: ${esc(desglose(o.confianza)||"desglose no publicado")} (familias 25 · tamaño 20 · tipo 15 · confianza 10).</p>`}
+      ${barraPuntos("Contacto", cp, 30, cp<30)}
+      <p class="sub" style="color:var(--tinta2);margin:6px 0 0">Contacto: completo 30, LinkedIn o correo de un decisor 15, decisor con nombre y cargo 10, solo canal general 6.</p></section>
+    <section class="card"><h2>Fuentes</h2>
+      ${fuentes.length?fuentes.map(u=>`<div style="padding:6px 0;border-top:1px solid var(--linea)">${seguro(u)?link(u,u.replace(/^https?:\/\/(www\.)?/,"").slice(0,70)):esc(u)}</div>`).join(""):`<p class="sub">no publicado</p>`}
+      <p class="sub" style="color:var(--tinta2);margin:8px 0 0">Fecha de la fuente: ${fecha(o.fecha_fuente)}<br>Confianza: ${esc(confSolo(o.confianza))}</p></section>
+  </div><div>
+    <section class="card"><h2>Clase de la obra</h2>
+      <div class="escala" role="img" aria-label="${esc(pts)} puntos de 100; clase B de 50 a 79, clase A desde 80 con contacto completo">
+        <div class="marca" style="left:${Math.max(0,Math.min(100,pts))}%"><b>${esc(pts)}</b></div>
+        <div class="franjas"><i style="width:50%;background:#DCEBEE"></i><i style="width:30%;background:var(--azul)"></i><i style="width:20%;background:var(--lima)"></i></div>
+        <div class="ejes"><span>0</span><span>50 · B</span><span>80 · A</span><span>100</span></div></div>
+      <p class="sub" style="color:var(--tinta2);margin:10px 0 0">Clase A pide 80 puntos o más y contacto completo.${o.potencial_a?" Con contacto completo esta obra sería clase A.":""}</p></section>
+    <section class="card"><h2>Valor potencial</h2><p style="margin:0">${esc(o.valor_potencial)}</p></section>
+  </div></div>`;
+}
+function panelNotas(o, F, e){
+  return `<div class="grid2">
     <section class="card"><h2>Notas del equipo</h2>
-      ${e?"":`<textarea id="nota-nueva" rows="3" style="width:100%" placeholder="Escribe una nota sobre esta obra (Ctrl+Enter para guardar)"></textarea><button class="btn pri" data-nota style="margin:6px 0 10px">Guardar nota</button>`}
+      ${e?"":`<textarea id="nota-nueva" rows="3" style="width:100%" placeholder="Escribe una nota sobre esta obra (Ctrl+Enter para guardar)">${esc(S.notaBorrador||"")}</textarea><button class="btn pri" data-nota style="margin:6px 0 10px">Guardar nota</button>`}
       ${F.cargando?"":F.notas.length?F.notas.map(n=>`<div class="nota">${esc(n.texto)}<br><small>${esc(n.autor)} · ${ts(n.creado_en)}</small></div>`).join(""):`<div class="vacio" style="padding:10px">Aún no hay notas.</div>`}
       ${o.hoja_notas?`<div class="nota"><b>Notas heredadas de la hoja:</b> ${esc(o.hoja_notas)}</div>`:""}
     </section>
@@ -627,6 +706,29 @@ function vistaFicha(){
       ${F.cargando?"":F.eventos.length?F.eventos.map(ev=>`<div class="nota"><b>${esc(EVT[ev.tipo]||ev.tipo)}</b>${ev.de||ev.a?`: ${esc(ev.de||"—")} → ${esc(ev.a||"—")}`:""} ${ev.detalle?`<br>${esc(ev.detalle)}`:""}<br><small>${esc(ev.usuario)} · ${ts(ev.creado_en)}</small></div>`).join(""):`<div class="vacio" style="padding:10px">Sin cambios registrados.</div>`}
     </section>
   </div>`;
+}
+function vistaFicha(){
+  const o = porId(S.ficha.id); if(!o) return `<div class="vacio">Obra no encontrada.<br><br><button class="btn" data-vista="semana">Ir a Esta semana</button></div>`;
+  const F = S.ficha, e = !puede();
+  const act = FTABS.some(x=>x[0]===S.fichaTab) ? S.fichaTab : "resumen";
+  const panel = act==="contacto" ? panelContacto(o,F,e) : act==="cadena" ? panelCadena(o,F) : act==="puntaje" ? panelPuntaje(o) : act==="notas" ? panelNotas(o,F,e) : panelResumen(o);
+  return `
+  <button class="back" data-vista="${S.ultimaVista||"semana"}" data-volver>← Volver</button>
+  ${e?`<div class="warn">Tu cuenta es de solo lectura: puedes consultar, no cambiar estados ni notas.</div>`:""}
+  ${/^grave/i.test(String(o.riesgo||"").trim())?`<div class="alerta"><b>Señal de riesgo:</b> ${esc(o.riesgo)}</div>`:""}
+  <section class="card fhead">
+    <div class="fhead-top"><div><h1>${esc(o.obra)}</h1>
+      <p>${esc(o.id)} · ${esc(o.categoria)} · ${esc(o.ciudad)}, ${esc(o.entidad)}</p></div>
+      <div class="fscore"><span class="n">${esc(o.puntos)}</span><span class="sub">/ 100</span><span class="badge ${esc(o.clase)}">Clase ${esc(o.clase)}</span>${o.potencial_a?`<span class="pill" title="Sería clase A si tuviera contacto completo">Potencial A</span>`:""}</div></div>
+    <div class="fctl">
+      <label style="font-weight:700;font-size:12px;color:var(--tinta2)">Estado<br><select data-estado="${esc(o.id)}" class="est ${esc(o.estado)}" ${e?"disabled":""}>${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}"${o.estado===k?" selected":""}>${v}</option>`).join("")}</select></label>
+      <div><div style="font-weight:700;font-size:12px;color:var(--tinta2);margin-bottom:3px">¿Fue útil esta obra?</div>
+        <div class="seg"><button data-util="${esc(o.id)}|util" aria-pressed="${o.util==="util"}" ${e?"disabled":""}>Útil</button><button data-util="${esc(o.id)}|no_util" aria-pressed="${o.util==="no_util"}" ${e?"disabled":""}>No útil</button></div></div>
+      ${o.estado_cambiado_en?`<div class="sub" style="color:var(--tinta2)">Último cambio de estado: ${ts(o.estado_cambiado_en)}${o.estado_cambiado_por?" · "+esc(o.estado_cambiado_por):""}</div>`:""}
+    </div>
+    ${ftabsHTML(o,F)}
+  </section>
+  <div id="fpanel" role="tabpanel" aria-labelledby="ftab-${act}" tabindex="-1">${panel}</div>`;
 }
 
 /* ============ Pantallas generales ============ */
@@ -686,10 +788,11 @@ window.addEventListener("popstate", desdeHash);
 
 /* ============ Eventos (delegación) ============ */
 document.addEventListener("click", e=>{
-  const t = e.target.closest("[data-vista],[data-ficha],[data-pag],[data-cc],[data-limpiar],[data-csv],[data-util],[data-dato],[data-correo],[data-corr],[data-nota],[data-salir],[data-modo],[data-reintentar]");
+  const t = e.target.closest("[data-vista],[data-ficha],[data-ftab],[data-pag],[data-cc],[data-limpiar],[data-csv],[data-util],[data-dato],[data-correo],[data-corr],[data-nota],[data-salir],[data-modo],[data-reintentar]");
   if(!t) return;
   if(e.target.closest("[data-stop]") && t.dataset.ficha) return; // clic en el selector de estado no abre la ficha
   if("reintentar" in t.dataset) return reintentar();
+  if(t.dataset.ftab) return cambiarFTab(t.dataset.ftab);
   if(t.dataset.vista) return irA(t.dataset.vista, "volver" in t.dataset);
   if(t.dataset.ficha) return abrirDesdeLista(t.dataset.ficha);
   if(t.dataset.pag){ const [k,n]=t.dataset.pag.split("|"); S.tabla[k].pag=+n; S.fijada=null; render(); const ft=document.querySelector(`[data-tabla="${k}"]`); if(ft) ft.scrollIntoView(); return; }
@@ -716,6 +819,11 @@ document.addEventListener("change", e=>{
 document.addEventListener("keydown", e=>{
   const t = e.target;
   if((e.key==="Enter"||e.key===" ") && t.matches && t.matches("tr.fila")){ e.preventDefault(); return abrirDesdeLista(t.dataset.ficha); }
+  if(t.getAttribute && t.getAttribute("role")==="tab" && ["ArrowRight","ArrowLeft","Home","End"].includes(e.key)){
+    e.preventDefault(); const ks=FTABS.map(x=>x[0]); let i=ks.indexOf(t.dataset.ftab);
+    i = e.key==="ArrowRight"?(i+1)%ks.length : e.key==="ArrowLeft"?(i-1+ks.length)%ks.length : e.key==="Home"?0:ks.length-1;
+    return cambiarFTab(ks[i]);
+  }
   if(e.key==="Enter" && t.id && t.id.startsWith("corr-")){ e.preventDefault(); return corregirContacto(+t.id.slice(5)); }
   if(e.key==="Enter" && (e.ctrlKey||e.metaKey) && t.id==="nota-nueva"){ e.preventDefault(); return agregarNota(); }
 });
