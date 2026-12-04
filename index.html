@@ -99,7 +99,7 @@ td .sub{font-size:12px;color:var(--tinta2)}
 .tag.ok{background:#E9F3C6;color:#33440A;border-color:#C1D66E}
 .tag.falta{background:#F6E6D2;color:var(--cafe);border-color:#E6CBA8}
 .tag.aviso{background:#E1F1F5;color:var(--navy);border-color:var(--menta)}
-.tag.alerta{background:#FFF1C2;color:#6B4A00;border-color:#E9C24F}
+.tag.alerta{background:#FFF1C2;color:#6B4A00;border-color:#E9C24F;padding:2px 7px;margin:0 4px 4px 0;border-radius:4px}
 .tag.mal{background:#F9DEDE;color:var(--rojo);border-color:#E8AAAA}
 .correo-ctl{display:flex;gap:4px;margin:2px 0 6px}
 .correo-ctl button{border:1px solid var(--linea);background:#fff;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:600;color:var(--tinta2)}
@@ -204,7 +204,7 @@ const ESTADOS = { no:"No contactado", contactado:"Contactado", cita:"Cita agenda
 const EVT = { deteccion:"Detectada por el radar", estado:"Cambio de estado", util:"Marca de utilidad", etapa:"Cambio de etapa", novedad:"Novedad", contacto:"Contactos agregados" };
 const NIVELES = { 1:"Decisor identificado", 2:"Canal general", 3:"Contacto pendiente" };
 const CONTACTO = { completo:"Completo", parcial:"Parcial", sin_contacto:"Sin contacto" };
-const VERSION = "2026-11-21.2";
+const VERSION = "2026-12-03.1";
 const ORDEN0 = {semana:"contacto",cambios:"contacto",historico:"contacto",mes:"contacto"};
 const S = {
   fijada:null, yLista:null,
@@ -476,14 +476,15 @@ function vistaMes(){
 /* ============ Ficha ============ */
 async function abrirFicha(id, silencioso){
   const o = porId(id); if(!o) return;
-  if(!silencioso){ const nn=document.getElementById("nota-nueva"); if(nn) nn.value=""; S.ficha = {id, contactos:[], notas:[], eventos:[], cargando:true}; render(); window.scrollTo(0,0); }
-  const [c,n,e] = await Promise.all([
+  if(!silencioso){ const nn=document.getElementById("nota-nueva"); if(nn) nn.value=""; S.ficha = {id, contactos:[], empresas:[], notas:[], eventos:[], cargando:true}; render(); window.scrollTo(0,0); }
+  const [c,n,e,em] = await Promise.all([
     sb.from("contactos").select("*").eq("obra_id",id).order("id"),
     sb.from("notas").select("*").eq("obra_id",id).order("creado_en",{ascending:false}),
-    sb.from("eventos").select("*").eq("obra_id",id).order("creado_en",{ascending:false}).limit(30)
+    sb.from("eventos").select("*").eq("obra_id",id).order("creado_en",{ascending:false}).limit(30),
+    sb.from("empresas_obra").select("*").eq("obra_id",id).order("id")
   ]);
   if(!S.ficha || S.ficha.id!==id) return;
-  S.ficha = {id, contactos:c.data||[], notas:n.data||[], eventos:e.data||[], cargando:false};
+  S.ficha = {id, contactos:c.data||[], empresas:(em&&em.data)||[], notas:n.data||[], eventos:e.data||[], cargando:false};
   renderFicha();
 }
 const limpia = v => String(v ?? "").replace(/\s+/g," ").trim();
@@ -536,6 +537,33 @@ function conservar(fn){
   if(foco){ const n=document.querySelector(foco); if(n && n!==document.activeElement) n.focus({preventScroll:true}); }
 }
 function renderFicha(){ if(S.vista==="ficha") conservar(()=>{ document.getElementById("contenido").innerHTML = vistaFicha(); }); }
+const PRECISION = { exacta:["Ubicación exacta","ok"], aproximada:["Ubicación aproximada","alerta"], no_publicada:["Ubicación no publicada","falta"] };
+const ROL_EMP = { desarrollador:"Desarrollador", constructora:"Constructora", gerencia:"Gerencia" };
+const mapaUrl = (dir, extra) => { const d = limpia(dir); if(!d) return ""; const q = (extra && !norm(d).includes(norm(extra))) ? d+", "+extra : d; return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q); };
+const verMapa = (u, t) => u ? `<div style="margin-top:6px"><a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t||"Ver en Google Maps")}</a></div>` : "";
+function bloqueUbicacion(o, empresas){
+  const dirObra = nopub(o.obra_direccion) ? "" : limpia(o.obra_direccion);
+  const prec = PRECISION[o.obra_ubicacion_precision];
+  const fte = String(o.obra_ubicacion_fuente||"").trim();
+  const urlFte = (fte.match(/https?:\/\/\S+/)||[""])[0];
+  const mapaObra = dirObra && o.obra_ubicacion_precision!=="no_publicada" ? mapaUrl(dirObra, o.entidad) : "";
+  let filas = (empresas||[]).map(em=>({rol:ROL_EMP[em.rol]||em.rol, nombre:em.nombre, dir:em.oficina_direccion, enEstado:em.oficina_en_estado, fuente:em.oficina_fuente, tel:em.telefono, web:em.sitio_web}));
+  if(!filas.length && !nopub(o.oficina_direccion)) filas = [{rol:"Oficina", nombre:o.oficina_empresa, dir:o.oficina_direccion, enEstado:o.oficina_en_estado, fuente:o.oficina_fuente}];
+  const tabla = filas.length ? `<div class="tw"><table class="resp"><thead><tr><th>Empresa</th><th>Oficina</th><th>Fuente</th></tr></thead><tbody>${filas.map(f=>{
+      const d = nopub(f.dir) ? "" : limpia(f.dir);
+      const t = []; if(d){ t.push(f.enEstado===true?tag("En el estado de la obra","ok"):f.enEstado===false?tag("Fuera del estado","aviso"):""); if(/por validar/i.test(f.fuente||"")) t.push(tag("Por validar","alerta")); }
+      return `<tr><td data-l="Empresa"><b>${esc(f.nombre)}</b><div class="sub">${esc(f.rol)}</div></td>
+        <td data-l="Oficina">${d?`${esc(d)}${verMapa(mapaUrl(d))}<div style="margin-top:4px">${t.join("")}</div>`:'<span class="sub">Oficina no publicada</span>'}${!nopub(f.tel)?`<div class="sub">Tel. ${esc(limpia(f.tel))}</div>`:""}</td>
+        <td data-l="Fuente"><span class="sub">${esc(limpia(f.fuente)||"—")}</span></td></tr>`; }).join("")}</tbody></table></div>`
+    : `<div class="vacio" style="padding:10px">Aún no hay oficinas registradas para las empresas de esta obra.</div>`;
+  return `<section class="card"><h2>Ubicación y oficinas</h2>
+    <dl class="kv"><dt>La obra</dt><dd>${dirObra?`${esc(dirObra)}${verMapa(mapaObra)}`:'<span class="sub" style="color:var(--tinta2)">Ubicación no publicada</span>'}
+      <div style="margin-top:4px">${prec?tag(prec[0],prec[1]):""}</div>
+      ${fte?`<div class="sub" style="color:var(--tinta2)">Fuente: ${urlFte?link(urlFte, urlFte.replace(/^https?:\/\/(www\.)?/,"").slice(0,60)):esc(fte)}</div>`:""}
+      ${o.obra_ubicacion_precision==="aproximada"?`<div class="sub" style="color:var(--tinta2)">El pin es una referencia: confirma la entrada de la obra antes de visitar.</div>`:""}</dd></dl>
+    <h3 style="font-size:14px;margin:14px 0 6px">Oficinas de la cadena (para visitas)</h3>${tabla}
+    <p class="sub" style="color:var(--tinta2);margin-bottom:0">Solo domicilios de empresas y de obras. Las direcciones marcadas "por validar" salen de directorios: confírmalas antes de ir.</p></section>`;
+}
 function vistaFicha(){
   const o = porId(S.ficha.id); if(!o) return `<div class="vacio">Obra no encontrada.<br><br><button class="btn" data-vista="semana">Ir a Esta semana</button></div>`;
   const F = S.ficha, e = !puede();
@@ -576,6 +604,7 @@ function vistaFicha(){
       ${canal.map(([k,v])=>`<dt>${k}</dt><dd>${v||'<span class="sub" style="color:var(--tinta2)">no publicado</span>'}</dd>`).join("")}
     </dl></section>
   </div>
+  ${F.cargando?"":bloqueUbicacion(o, F.empresas)}
   <section class="card"><h2>Personas de contacto</h2>
     ${F.cargando?"":resumenContactos(o,F.contactos)}
     <p class="sub" style="color:var(--tinta2);margin-top:0">Marca cada dato como correcto o incorrecto cuando lo compruebes; así el radar aprende qué datos sirven.</p>
@@ -718,7 +747,7 @@ async function descargarCSV(clave){
     (data||[]).forEach(c=>{ (porObra[c.obra_id]=porObra[c.obra_id]||[]).push(c); });
   }catch(err){ porObra = null; toast("El CSV se descargó sin los contactos: no se pudieron leer.","err"); }
   const quien = o => ((porObra&&porObra[o.id])||[]).map(c=>[limpia(c.nombre), limpia(c.cargo)?`(${limpia(c.cargo)})`:"", (c.linkedin_url&&!c.linkedin_es_busqueda)?c.linkedin_url:"", !nopub(c.telefono)?"Tel "+limpia(c.telefono):"", !nopub(c.correo)?limpia(c.correo)+(c.correo_estado==="verificado"?"":c.correo_estado==="invalido"?" (correo inválido)":" (correo sin verificar)"):""].filter(Boolean).join(" ")).join(" | ");
-  const cols = ["id","obra","categoria","entidad","ciudad","etapa","clase","puntos","puntos_base","contacto_estado","contacto_falta","potencial_a","desarrollador","constructora","nivel_contacto","telefono_empresa","correo_empresa","sitio_web","linkedin_empresa","estado","util","novedad","primera_deteccion","fuente_url"];
+  const cols = ["id","obra","categoria","entidad","ciudad","etapa","clase","puntos","puntos_base","contacto_estado","contacto_falta","potencial_a","desarrollador","constructora","nivel_contacto","obra_direccion","obra_ubicacion_precision","oficina_empresa","oficina_direccion","telefono_empresa","correo_empresa","sitio_web","linkedin_empresa","estado","util","novedad","primera_deteccion","fuente_url"];
   // un texto que empiece con = + - @ se abriría como fórmula en Excel: se antepone una comilla
   const cel = v => { let t = String(v??""); if(/^[=+\-@\t\r]/.test(t)) t = "'"+t; return `"${t.replace(/"/g,'""')}"`; };
   const cab = cols.concat(porObra ? ["contactos"] : []);
