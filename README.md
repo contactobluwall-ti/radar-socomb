@@ -6,3 +6,11 @@ Tablero web del Radar SOCOMB (Bluwall Sistemas Ligeros). Es una sola página (`i
 - La clave que aparece en `index.html` es la clave pública (publishable) de Supabase; no da acceso por sí sola.
 
 La página se publica con GitHub Pages desde la rama main.
+
+## Prospección de obras (`prospeccion/`)
+
+Mapa, obras y empresas que cruzan BIMSA, el Radar y los reportes de freelancers. Usa la misma cuenta del Radar.
+
+- El administrador carga el Excel de BIMSA desde la página; cada carga queda guardada en Supabase (`prosp_bimsa_cargas`).
+- El Radar se lee en vivo. Los freelancers se guardan en `prosp_freelancers`.
+- En este repositorio no hay datos de obras ni de contactos.

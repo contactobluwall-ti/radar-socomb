@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prospección de obras</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light;--bg:#fafaf8;--card:#fff;--ink:#23272b;--mut:#6b737a;--line:#ecebe6;--acc:#2f7d6d;--soft:#eef6f3;--warn:#8a5a0a;--warnbg:#fbf1dc;--r0:#f0efeb;--r1:#d8ebe5;--r2:#b3d8cd;--r3:#87c0b1;--r4:#58a392;--r5:#2f7d6d;--r6:#1d594d}
+:root[data-theme=light]{--bg:#fafaf8;--card:#fff;--ink:#23272b;--mut:#6b737a;--line:#ecebe6;--acc:#2f7d6d;--soft:#eef6f3;--warn:#8a5a0a;--warnbg:#fbf1dc;--r0:#f0efeb;--r1:#d8ebe5;--r2:#b3d8cd;--r3:#87c0b1;--r4:#58a392;--r5:#2f7d6d;--r6:#1d594d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;padding-top:28px}
+h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}#corte{margin-left:auto;color:var(--mut);font-size:12.5px}#corte .old{color:var(--warn);background:var(--warnbg);border-radius:20px;padding:2px 10px}
+nav{display:flex;gap:4px;margin:18px 0 14px;overflow-x:auto}
+nav button{background:none;border:0;border-radius:20px;padding:7px 16px;color:var(--mut);white-space:nowrap}
+nav button[aria-selected=true]{background:var(--soft);color:var(--acc);font-weight:600}
+main{padding-bottom:48px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.filters input,.filters select{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 14px;max-width:100%}
+.filters input{flex:1;min-width:220px}
+.link{background:none;border:0;padding:0;color:var(--acc);text-align:left}.link:hover{text-decoration:underline;text-underline-offset:3px}
+.kpis{display:flex;flex-wrap:wrap;gap:8px 40px;margin:0 4px 18px}
+.kpis small{display:block;color:var(--mut);font-size:12.5px}.kpis strong{font-size:24px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.split{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:14px}@media(max-width:850px){.split{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}path.st{stroke:var(--card);stroke-width:1.2;cursor:pointer}path.st:hover,path.st:focus{stroke:var(--ink);stroke-width:1.5;outline:none}path.sel{stroke:var(--ink);stroke-width:3}
+.seg{display:inline-flex;gap:2px;background:var(--bg);border-radius:20px;padding:3px}.seg button{background:none;border:0;border-radius:18px;padding:4px 12px;color:var(--mut)}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mut);font-size:12px;margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.rank{max-height:540px;overflow:auto;margin-top:8px}.rank button{display:grid;grid-template-columns:1fr auto;width:100%;background:none;border:0;border-radius:10px;padding:6px 8px;text-align:left;gap:3px 8px}.rank button:hover{background:var(--soft)}
+.rank em{grid-column:1/-1;height:4px;border-radius:3px;background:var(--r4)}
+h3{font-size:15px;font-weight:600;margin:24px 0 10px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:18px}table{width:100%;border-collapse:collapse;min-width:720px}
+th{text-align:left;color:var(--mut);font-weight:500;font-size:12px;padding:12px 14px;border-bottom:1px solid var(--line)}td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}small{color:var(--mut)}
+.tag{display:inline-block;background:var(--bg);border-radius:20px;padding:0 9px;font-size:11.5px;color:var(--mut);white-space:nowrap;margin:2px 4px 0 0}.tag.w{background:var(--warnbg);color:var(--warn)}.tag.a{background:var(--soft);color:var(--acc)}
+.pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px;color:var(--mut)}.pager button,.btn{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:5px 14px}button:disabled{opacity:.4;cursor:default}
+.back{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 16px;margin:20px 0 14px}
+#detail h2{margin:0 0 4px;font-size:22px;font-weight:600}#detail h3{margin:0 0 10px}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin-top:16px;align-items:start}@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.stack{display:grid;gap:14px}.ct:first-of-type{border-top:0}.mini path{fill:var(--r0);stroke:var(--card);stroke-width:1}.mini path.on{fill:var(--r4)}
+a.btn{display:inline-block;text-decoration:none;color:var(--acc);margin-top:10px}
+dl{display:grid;grid-template-columns:100px 1fr;gap:6px 12px;margin:8px 0}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+.ct{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.empty{padding:32px;text-align:center;color:var(--mut)}
+.bar{display:flex;gap:8px;margin-bottom:10px}.bar input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:9px 14px}
+.bar button{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:9px 16px;white-space:nowrap}.bar button.on{background:var(--soft);color:var(--acc);font-weight:600}
+.filters{display:block;margin-bottom:12px}.panel{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.panel[hidden]{display:none}
+.kpis{gap:4px 16px;margin:0 4px 12px;color:var(--mut);font-size:13px}.kpis b{color:var(--ink);font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;overflow-wrap:anywhere}.item:hover{border-color:var(--acc)}
+.item b{display:block;font-size:15px;line-height:1.35}.item span.l{display:block;color:var(--mut);font-size:13px;margin-top:2px}.item .tags{display:block;margin-top:6px}
+.sortbar{display:flex;justify-content:flex-end;margin-bottom:10px}.sortbar select{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 12px}
+[hidden]{display:none!important}
+.top{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}.top a,.top button{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 14px;text-decoration:none;color:var(--ink)}
+#login{max-width:360px;margin:64px auto;display:grid;gap:10px}#login input,#carga input[type=date]{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pri{background:var(--acc)!important;color:#fff!important;border:0;border-radius:20px;padding:10px 18px}
+#carga{margin-top:14px}#carga .acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.err{color:var(--warn);background:var(--warnbg);border-radius:12px;padding:8px 12px}
+</style></head><body>
+<div class="wrap"><header><h1>Prospección de obras</h1><div id="corte"></div></header>
+<div class="top" id="top" hidden><button id="cargar" hidden>Cargar Excel de BIMSA</button><button id="respaldo" hidden>Respaldo de freelancers</button><a href="../">Ir al Radar</a><button id="salir">Salir</button><input type="file" id="archivo" accept=".xlsx,.xls" hidden></div>
+<div class="card" id="carga" hidden></div>
+<form class="card" id="login" hidden><b>Entra con tu cuenta del Radar</b><input type="email" id="correo" placeholder="Correo" autocomplete="username" required><input type="password" id="clave" placeholder="Contraseña" autocomplete="current-password" required><button class="pri">Entrar</button><div id="aviso" class="err" hidden></div><small>¿Olvidaste tu contraseña o no tienes cuenta? Hazlo desde <a class="link" href="../">la página del Radar</a>.</small></form>
+<nav id="nav" role="tablist"></nav>
+<main id="main" hidden><div id="detail" hidden></div><div id="list"><div class="filters" id="filters"></div><div class="kpis" id="kpis"></div><div id="view"><div class="card empty">Cargando obras…</div></div></div></main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="mapa.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script>
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const nf=new Intl.NumberFormat('es-MX'),money=v=>v>=1e9?'$'+nf.format(+(v/1e9).toFixed(1))+' mil M':'$'+nf.format(+(v/1e6).toFixed(1))+' M';
+const hoy=new Date().toLocaleDateString('en-CA',{timeZone:'America/Mexico_City'});
+const TABS=[['mapa','Mapa'],['obras','Obras'],['empresas','Empresas']];
+const SRC={B:'BIMSA',R:'Radar SOCOMB',F:'Freelancer'},TIPO={D:'Desarrolladora',C:'Constructora'};
+let D,OB=[],EMP=[],FREE=[],dbState='cargando',page=0,metric='n';
+const BASE={q:'',estado:'',emp:'',tipo:'',fuente:'',vig:'vig',cl:'',ct:''};
+// Cada pestaña tiene sus propios filtros
+const CAMPOS={mapa:['cl','tipo','fuente','vig','estado'],obras:['q','cl','estado','emp','tipo','fuente','vig'],empresas:['q','emp','estado','fuente','ct']};
+const FS={mapa:{...BASE},obras:{...BASE},empresas:{...BASE}};
+let F=FS.mapa,uiTab='';
+let sort='pri',open_=false;
+try{const m=JSON.parse(localStorage.getItem('socomb-filtros-tab')||'{}');for(const t in FS)for(const k of CAMPOS[t])if(m[t]&&typeof m[t][k]==='string')FS[t][k]=m[t][k];if(['pri','ini','inv'].includes(m.sort))sort=m.sort}catch(e){}
+const guarda=()=>{try{localStorage.setItem('socomb-filtros-tab',JSON.stringify({...FS,sort}))}catch(e){}};
+const activos=()=>Object.keys(BASE).filter(k=>k!=='q'&&F[k]!==BASE[k]).length;
+const corta=(t,n)=>t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t;
+const titulo=n=>{const q=[...n.matchAll(/["“]([^"“”]{4,})["”]/g)].pop();if(!q)return corta(n,60);const t=q[1].trim();return corta(t===t.toUpperCase()?t.toLowerCase().replace(/(^|[\s(\/-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()):t,60)};
+const tab=()=>{const h=/^#(obra|emp)\//.test(location.hash)?last:location.hash;return TABS.some(t=>'#'+t[0]===h)?h.slice(1):'mapa'};
+const sit=o=>!o.f.includes('B')?'':o.fin&&o.fin<hoy?'Término vencido':o.ini&&o.ini>hoy?'Inicio futuro':!o.ini?'Sin fechas':!o.fin?'Iniciada, sin término':'En periodo de obra';
+const estadoN=i=>i<0?'Sin estado':D.estados[i];
+const CLASES={1:['Contactar ya','a'],2:['Preparar',''],3:['Completar datos','w'],4:['Sin empresa','w'],5:['Vencida','w']};
+const AREA=/compra|costo|presupuesto|obra|construc|proyecto|licitac|superintend|residente|precios unitarios|director general|dir\. general|gerente general|administrador unico|ceo/;
+// Infraestructura fuera de enfoque: solo entra si la obra es un edificio
+const EDIFICIO=/hospital|clinica|escuela|primaria|secundaria|universidad|terminal|edificio|oficinas|mercado|museo|estadio|hotel|juzgados|fiscalia|centro (cultural|comercial|de convenciones)|estacion(es)?\b/;
+const NOEDIF=/urbanizacion|pista|rodaje|paviment|carretera|puente|drenaje|camino|tunel|canal|planta|cimentacion/;
+const esFuera=o=>o.tipo==='Infraestructura'&&!(EDIFICIO.test(norm(o.n))&&!NOEDIF.test(norm(o.n)));
+function clasifica(o){
+  if(o.sit==='Término vencido')return [5,'El término de obra ya pasó.'];
+  const cs=o.ct.map(i=>D.contactos[i]).filter(c=>c[3]||c[6]);
+  const rep=o.rep.some(r=>/@|(\d\D*){10}/.test(r.contacto||''));
+  if(!o.emp.length)return [4,'Falta saber quién desarrolla o construye.'];
+  if(!cs.length&&!rep)return [3,'Hay empresa, pero ningún contacto con correo o teléfono directo.'];
+  const ahora=o.r&&!o.f.includes('B')?/construcci|obra|inici|primera piedra|cimenta|en desarrollo/i.test(o.r.et_r||''):/negociada|^inicio|pre-inicio/i.test(o.etapa);
+  const clave=cs.some(c=>AREA.test(norm(c[2])))||rep;
+  const falta=[!ahora&&'la etapa aún no es de compra',!clave&&'el contacto no es de compras, obra ni dirección'].filter(Boolean);
+  return falta.length?[2,'Hay contacto, pero '+falta.join(' y ')+'.']:[1,'Empresa identificada, contacto de compras, obra o dirección y etapa de compra.'];
+}
+const tagSeg=o=>o.r&&o.r.seg?`<span class="tag a">✓ ${esc(o.r.seg[0]==='contactado'?'Contactada':o.r.seg[0].replace(/_/g,' '))} ${o.r.seg[1].split('-').reverse().join('/')}</span>`:'';
+const tagCl=o=>`<span class="tag ${CLASES[o.cl][1]}">${CLASES[o.cl][0]}</span>`;
+function build(){
+  EMP=D.empresas.map(e=>[...e]);
+  OB=D.obras.map(o=>({...o,f:[...o.f],emp:[...o.emp],rep:[]}));
+  const by=new Map();for(const o of OB){by.set(o.id,o);if(o.r)by.set(o.r.soc,o)}
+  const ek=new Map(EMP.map((e,i)=>[norm(e[0]),i]));
+  const comp=n=>{const k=norm(n);if(!ek.has(k)){ek.set(k,EMP.length);EMP.push([n,'',''])}return ek.get(k)};
+  for(const r of FREE){
+    const links=[];if(r.desarrolladora)links.push([comp(r.desarrolladora),'D']);if(r.constructora)links.push([comp(r.constructora),'C']);
+    let o=r.clave_bimsa&&by.get(r.clave_bimsa);
+    if(!o){o={id:r.id,n:r.obra||'Obra sin nombre',f:[],e:D.estados.findIndex(x=>norm(x)===norm(r.estado)),mun:r.municipio||'',dir:r.direccion||'',tipo:'Otros',gen:'',etapa:r.etapa||'Sin dato',sector:'',inv:0,ini:'',fin:'',emp:[],ct:[],m2:0,desc:r.notas||'',acab:'',rep:[]};OB.unshift(o);by.set(r.id,o)}
+    if(!o.f.includes('F'))o.f.push('F');o.rep.push(r);
+    for(const l of links)if(!o.emp.some(x=>x[0]===l[0]))o.emp.push(l);
+  }
+  for(const o of OB){o.sit=sit(o);o.fuera=esFuera(o);[o.cl,o.why]=clasifica(o);o.txt=norm([o.id,o.r&&o.r.soc,o.n,o.mun,o.dir,o.gen,o.r&&o.r.seg?'contactada':'',...o.emp.map(l=>EMP[l[0]][0]),...o.ct.map(i=>D.contactos[i][1]+' '+D.contactos[i][3])].join(' '))}
+  OB=OB.filter(o=>!o.fuera);
+}
+const tipoOK=o=>!F.emp||(F.emp==='N'?!o.emp.length:o.emp.some(l=>l[1]===F.emp));
+const filtered=skipEstado=>OB.filter(o=>(F===FS.empresas||!F.q||o.txt.includes(norm(F.q)))&&(skipEstado||F.estado===''||o.e===+F.estado)&&tipoOK(o)&&(!F.tipo||o.tipo===F.tipo)&&(!F.fuente||o.f.includes(F.fuente))&&(F.vig!=='vig'||o.sit!=='Término vencido')&&(!F.cl||o.cl===+F.cl));
+function filtersUI(){
+  const sel=(k,all,opts)=>`<select data-f="${k}" aria-label="${all}"><option value="">${all}</option>${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(F[k])===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  const t=uiTab,q=CAMPOS[t].includes('q');
+  const h={
+   cl:()=>sel('cl','Toda clasificación',Object.entries(CLASES).slice(0,4).map(([k,v])=>[k,v[0]])),
+   estado:()=>t==='mapa'?'<small>El estado se elige tocando el mapa.</small>':sel('estado','Todo México',D.estados.map((e,i)=>[i,e])),
+   emp:()=>t==='empresas'?sel('emp','Desarrolladoras y constructoras',[['D','Solo desarrolladoras'],['C','Solo constructoras']]):sel('emp','Desarrolladoras y constructoras',[['D','Con desarrolladora'],['C','Con constructora'],['N','Sin empresa identificada']]),
+   tipo:()=>sel('tipo','Todo tipo de obra',[...new Set(OB.map(o=>o.tipo))].sort((a,b)=>a.localeCompare(b,'es')).map(v=>[v,v])),
+   fuente:()=>sel('fuente','Todas las fuentes',Object.entries(SRC)),
+   vig:()=>`<select data-f="vig" aria-label="Vigencia"><option value="vig" ${F.vig==='vig'?'selected':''}>Solo vigentes</option><option value="all" ${F.vig==='all'?'selected':''}>Incluir vencidas</option></select>`,
+   ct:()=>sel('ct','Con o sin contacto',[['1','Con contacto'],['0','Sin contacto']])};
+  const orden=t==='mapa'?['fuente','cl','tipo','vig','estado']:CAMPOS[t].filter(k=>k!=='q');
+  const btn=`<button id="fbtn" class="${activos()?'on':''}" aria-expanded="${open_}">Filtros${activos()?' ('+activos()+')':''}</button>`;
+  const ph=t==='empresas'?'Buscar empresa o contacto':'Buscar obra, empresa o contacto';
+  $('#filters').innerHTML=`<div class="bar">${q?`<input type="search" data-f="q" placeholder="${ph}" value="${esc(F.q)}" aria-label="Buscar">`:''}${btn}</div><div class="panel" ${open_?'':'hidden'}>`+orden.map(k=>h[k]()).join('')+'<button class="link" id="clear">Limpiar</button></div>';
+}
+function group(list){
+  const m=new Map();
+  for(const o of list)for(const [c,t] of o.emp){
+    if(F.emp&&F.emp!=='N'&&t!==F.emp)continue;
+    let g=m.get(c);if(!g)m.set(c,g={c,obras:new Set,inv:0,est:new Set,tipos:new Set,ct:new Set,f:new Set});
+    if(!g.obras.has(o)){g.obras.add(o);g.inv+=o.inv;g.est.add(o.e);o.f.forEach(x=>g.f.add(x))}
+    g.tipos.add(t);o.ct.filter(i=>D.contactos[i][0]===c).forEach(i=>g.ct.add(i));
+  }
+  return [...m.values()].sort((a,b)=>b.obras.size-a.obras.size||b.inv-a.inv);
+}
+const emps=l=>{const g=group(l);if(F!==FS.empresas)return g;const q=norm(F.q);
+  return g.filter(x=>(!q||norm([EMP[x.c][0],...[...x.ct].map(i=>D.contactos[i][1]+' '+D.contactos[i][3])].join(' ')).includes(q))&&(!F.ct||(x.ct.size>0)===(F.ct==='1')))};
+function kpis(l){
+  const g=emps(l),ct=new Set;g.forEach(x=>x.ct.forEach(i=>ct.add(i)));
+  const obras=F===FS.empresas?new Set(g.flatMap(x=>[...x.obras])).size:l.length;
+  $('#kpis').innerHTML=[['Obras',obras],['Desarrolladoras',g.filter(x=>x.tipos.has('D')).length],['Constructoras',g.filter(x=>x.tipos.has('C')).length],['Contactos',ct.size]].map(([a,b])=>`<span><b>${nf.format(b)}</b> ${a.toLowerCase()}</span>`).join('');
+}
+function pager(total,per){const last=Math.max(0,Math.ceil(total/per)-1);page=Math.min(page,last);return `<div class="pager"><span>${total?nf.format(page*per+1):0}–${nf.format(Math.min(total,(page+1)*per))} de ${nf.format(total)}</span><button data-pg="-1" ${page?'':'disabled'}>Anterior</button><button data-pg="1" ${page<last?'':'disabled'}>Siguiente</button></div>`}
+const table=(head,rows)=>rows.length?`<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="card empty">Ningún resultado con estos filtros.</div>';
+const tags=f=>[...f].map(x=>`<span class="tag ${x==='B'?'':'a'}">${SRC[x]}</span>`).join('');
+const tagSit=o=>o.sit?`<span class="tag ${o.sit==='Término vencido'?'w':''}">${o.sit}</span>`:'';
+const empLinks=o=>o.emp.length?o.emp.map(([c,t])=>`<div><button class="link" data-emp="${c}">${esc(EMP[c][0])}</button> <small>${TIPO[t]}</small></div>`).join(''):'<small>Sin identificar</small>';
+function vMapa(){
+  const all=filtered(true),v=D.estados.map(()=>0);
+  for(const o of all)if(o.e>=0)v[o.e]+=metric==='n'?1:o.inv;
+  const max=Math.max(...v,0),col=x=>!x?'var(--r0)':`var(--r${Math.min(6,Math.max(1,Math.ceil(Math.sqrt(x/max)*6)))})`;
+  const fmt=x=>metric==='n'?nf.format(x)+(x===1?' obra':' obras'):money(x);
+  const order=D.estados.map((e,i)=>i).sort((a,b)=>v[b]-v[a]);
+  const cuts=[...new Map([1,2,3,4,5,6].map(i=>[metric==='n'?Math.ceil(max*(i/6)**2):max*(i/6)**2,i])).entries()];
+  return `<div class="split"><div class="card"><div class="seg"><button data-m="n" aria-pressed="${metric==='n'}">Obras</button><button data-m="inv" aria-pressed="${metric==='inv'}">Inversión</button></div>
+  <svg viewBox="0 0 1004 ${D.meta.alto}" role="img" aria-label="Mapa de México por estado">${D.paths.map((p,i)=>`<path class="st ${F.estado!==''&&+F.estado===i?'sel':''}" tabindex="0" data-e="${i}" d="${p}" fill="${col(v[i])}"><title>${esc(D.estados[i])}: ${fmt(v[i])}</title></path>`).join('')}</svg>
+  <div class="legend"><span><i style="background:var(--r0)"></i>Sin obras</span>${max?cuts.map(([x,i])=>`<span><i style="background:var(--r${i})"></i>hasta ${metric==='n'?nf.format(x):money(x)}</span>`).join(''):''}</div>${metric==='inv'?'<small>La inversión solo viene declarada en BIMSA.</small>':''}</div>
+  <div class="card"><b>Estados</b><div class="rank">${order.filter(i=>v[i]).map(i=>`<button data-e="${i}"><span>${F.estado!==''&&+F.estado===i?'<b>'+esc(D.estados[i])+'</b>':esc(D.estados[i])}</span><span>${fmt(v[i])}</span><em style="width:${v[i]/max*100}%"></em></button>`).join('')||'<div class="empty">Sin obras con estos filtros.</div>'}</div></div></div>
+  ${F.estado!==''?`<h3>Empresas en ${esc(D.estados[F.estado])}</h3>`+empTable(group(filtered()).slice(0,10))+'<p><button class="link" id="verestado">Ver todas las obras del estado</button></p>':''}`;
+}
+const contactoCorto=o=>{if(!o.ct.length)return o.rep.some(r=>r.contacto)?'Contacto en reporte de campo (sin verificar)':'Sin contacto';const i=porArea(o.ct)[0],c=D.contactos[i],a=AREAS[area(i)];return (c[1]||'Sin nombre')+(a?', '+a[0]:'')+(o.ct.length>1?' +'+(o.ct.length-1):'')};
+const obraCard=o=>`<button class="item" data-o="${esc(o.id)}"><b>${esc(titulo(o.n))}</b><span class="l">${esc([o.mun,estadoN(o.e)].filter(Boolean).join(', '))}</span><span class="l">${esc(corta((o.r&&!o.f.includes('B')&&o.r.et_r)||o.etapa,40))}${o.emp.length?' · '+esc(corta(EMP[o.emp[0][0]][0],36))+(o.emp.length>1?' +'+(o.emp.length-1):''):''}</span><span class="l">${esc(contactoCorto(o))}</span><span class="tags">${tagSeg(o)}${tagCl(o)}${tags(o.f)}</span></button>`;
+function vObras(l){
+  const rank=o=>o.f.includes('F')?0:o.f.includes('R')?1:2;
+  const pri=(a,b)=>a.cl-b.cl||rank(a)-rank(b)||((b.r&&b.r.puntos)||0)-((a.r&&a.r.puntos)||0)||b.inv-a.inv;
+  const orden={pri,ini:(a,b)=>String(b.ini||'').localeCompare(String(a.ini||''))||pri(a,b),inv:(a,b)=>b.inv-a.inv||pri(a,b)};
+  const s=[...l].sort(orden[sort]),pg=pager(s.length,20);
+  if(!s.length)return '<div class="card empty">Ningún resultado con estos filtros.</div>';
+  return `<div class="sortbar"><select id="sort" aria-label="Ordenar">${[['pri','Ordenar: prioridad'],['ini','Ordenar: inicio más reciente'],['inv','Ordenar: inversión']].map(([v,t])=>`<option value="${v}" ${sort===v?'selected':''}>${t}</option>`).join('')}</select></div><div class="cards">${s.slice(page*20,page*20+20).map(obraCard).join('')}</div>`+pg;
+}
+function empTable(g){return g.length?`<div class="cards">${g.map(x=>`<button class="item" data-emp="${x.c}"><b>${esc(corta(EMP[x.c][0],60))}</b><span class="l">${[...x.tipos].map(t=>TIPO[t]).join(' y ')}</span><span class="l">${x.obras.size} ${x.obras.size===1?'obra':'obras'} · ${x.est.size} ${x.est.size===1?'estado':'estados'} · ${x.ct.size} ${x.ct.size===1?'contacto':'contactos'}${x.inv?' · '+money(x.inv):''}</span><span class="tags">${tags(x.f)}</span></button>`).join('')}</div>`:'<div class="card empty">Ningún resultado con estos filtros.</div>'}
+function vEmp(l){const g=emps(l),pg=pager(g.length,20);return empTable(g.slice(page*20,page*20+20))+pg}
+const mailto=m=>/^[^\s@<>,;?&]+@[^\s@<>,;?&]+\.[a-z]{2,}$/i.test(m||'')?`<a class="link" target="_blank" rel="noopener" href="mailto:${esc(m)}">${esc(m)}</a>`:esc(m);
+const digits=t=>{const d=String(t||'').split(/ext|\/|;|,/i)[0].replace(/\D/g,'');return d.length===10?'52'+d:d.length===12&&d.startsWith('52')?d:''};
+const tel=t=>digits(t)?`<a class="link" target="_blank" rel="noopener" href="tel:+${digits(t)}">${esc(t)}</a>`:esc(t);
+const movil=t=>digits(t)?tel(t)+` · <a class="link" target="_blank" rel="noopener" href="https://wa.me/${digits(t)}">WhatsApp</a>`:esc(t);
+const mail=c=>c[3]?mailto(c[3])+` <button class="link" data-copy="${esc(c[3])}">Copiar</button>`+(c[4]?` <span class="tag w">${esc(c[4])}</span>`:''):'<small>Sin correo</small>';
+function render(){
+  if(!D)return;
+  const t=tab();F=FS[t];
+  if(uiTab!==t){uiTab=t;open_=false;filtersUI()}
+  const l=filtered();guarda();
+  const fb=$('#fbtn');if(fb){const n=activos();fb.textContent='Filtros'+(n?' ('+n+')':'');fb.classList.toggle('on',!!n)}
+  $('#nav').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k===t}">${n}</button>`).join('');
+  kpis(l);
+  $('#view').innerHTML=(F.fuente==='F'&&!FREE.length?`<div class="card empty">${dbState==='cargando'?'Cargando reportes…':dbState==='ok'?'Aún no hay reportes de freelancers. Comparte a Claude el mensaje y pide cargarlo.':'No se pudieron leer los reportes de freelancers.'}</div>`:t==='mapa'?vMapa():t==='obras'?vObras(l):t==='empresas'?vEmp(l):'');
+  route();
+}
+const AREAS=[['Compras',/compra/],['Obra',/obra|construc|proyecto|costo|presupuesto|precios unitarios|superintend|residente|licitac/],['Dirección',/director general|dir\. general|gerente general|administrador unico|ceo|representante legal|director de (desarrollo|operaciones)/]];
+const area=i=>{const p=norm(D.contactos[i][2]),n=AREAS.findIndex(a=>a[1].test(p));return n<0?AREAS.length:n};
+const porArea=a=>[...a].sort((x,y)=>area(x)-area(y)||!!D.contactos[y][3]-!!D.contactos[x][3]);
+const contactHTML=i=>{const c=D.contactos[i],a=AREAS[area(i)];return `<div class="ct"><b>${esc(c[1]||'Sin nombre')}</b>${a?` <span class="tag a">${a[0]}</span>`:''}<br><small>${esc(c[2].replace(/\s*\([^)]*\)/g,''))}</small><br>${mail(c)}${c[6]?'<br>'+movil(c[6]):''}${/^https:\/\//.test(c[5]||'')?`<br><a class="link" target="_blank" rel="noopener" href="${esc(c[5])}">Ver LinkedIn</a>`:''}</div>`};
+const dl=a=>'<dl>'+a.filter(x=>x[1]).map(([k,v])=>`<dt>${k}</dt><dd>${k==='Correo'?mailto(v):k==='Teléfono'?tel(v):esc(v)}</dd>`).join('')+'</dl>';
+const card=(t,b)=>b?`<section class="card"><h3>${t}</h3>${b}</section>`:'';
+const corto=(s,n=220)=>s&&s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'…':s||'';
+function obraHTML(o){
+  const r=o.r||{},est=estadoN(o.e),conMail=o.ct.some(i=>D.contactos[i][3]);
+  const gps=o.rep.find(x=>x.lat&&x.lng),loc=gps?['x',gps.lat+','+gps.lng]:o.loc;
+  const general=dl([['Teléfono',r.tel],['Correo',r.mail],['Web',r.web]]);
+  const contactos=o.ct.length?porArea(o.ct).map(contactHTML).join('')+(conMail?'':'<div class="ct"><small>Nadie tiene correo todavía.</small>'+general+'</div>'):'<small>No hay contacto directo todavía.</small>'+general;
+  const empresas=o.emp.length?o.emp.map(([c,t])=>`<div class="ct"><button class="link" data-emp="${c}">${esc(EMP[c][0])}</button> <small>${TIPO[t]}</small>${dl([['Teléfono',EMP[c][1]],['Web',EMP[c][2]]])}</div>`).join(''):'<small>Sin identificar.</small>';
+  const vende=dl([['Ahora',r.ahora],['Después',r.despues],['Acabados',corto(o.acab)]]);
+  const mapa=o.e>=0?`<svg class="mini" viewBox="0 0 1004 ${D.meta.alto}" role="img" aria-label="${esc(est)} en México">${D.paths.map((p,i)=>`<path class="${i===o.e?'on':''}" d="${p}"/>`).join('')}</svg>`:'';
+  const gmap=q=>`<a class="btn" target="_blank" rel="noopener" href="${esc('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q.includes(est)||/^-?[\d.]+,/.test(q)?q:q+', '+est))}">Abrir en Google Maps</a>`;
+  const punto=!loc?'<p><span class="tag w">Ubicación exacta no encontrada</span></p>':loc[0]==='x'?gmap(loc[1]):`<p><span class="tag w">Lugar de referencia</span><br>${esc(loc[1])}<br><small>No es el punto exacto de la obra.</small></p>`+gmap(loc[1]);
+  const lugar=dl([['Estado',est],['Municipio',o.mun],['Dirección',loc&&loc[0]==='x'?o.dir:'']])+punto+mapa;
+  const obra=dl([['Etapa',o.sit?o.etapa:r.et_r],['Tipo',o.gen],['Inversión',o.inv?money(o.inv):''],['Superficie',o.m2?nf.format(o.m2)+' m²':''],['Inicio',o.ini],['Término',o.fin],['Notas',o.f.includes('B')?'':corto(o.desc)]])+(/^https?:\/\//.test(r.url||'')?`<a class="link" target="_blank" rel="noopener" href="${esc(r.url)}">Ver la noticia</a>`:'');
+  const rep=o.rep.map(x=>`<div class="ct">${dl([['Reportó',x.reportado_por],['Fecha',x.fecha_reporte],['Contacto',x.contacto],['Notas',x.notas]])}<span class="tag w">No verificado</span></div>`).join('');
+  return `<h2>${esc(titulo(o.n))}</h2>${titulo(o.n)!==o.n?`<p><small>${esc(o.n)}</small></p>`:''}${tagSeg(o)}${o.cl<5?tagCl(o):''}${tags(o.f)}${tagSit(o)}<p><small>${esc(o.why)}</small></p><div class="cols"><div class="stack">${card('Contactos',contactos)}${card('Desarrolladora y constructora',empresas)}${card('Qué ofrecer',o.ct||o.acab?(r.ahora||r.despues||o.acab?vende:''):'')}${card('Reporte de campo',rep)}</div><div class="stack">${card('Ubicación',lugar)}${card('La obra',obra)}</div></div>`;
+}
+function empHTML(k){
+  const keep=F.emp;F.emp='';const g=group(OB).find(x=>x.c===+k);F.emp=keep;if(!g)return '';
+  const e=EMP[g.c],obras=[...g.obras];
+  return `<h2>${esc(e[0])}</h2>${tags(g.f)}<div class="cols"><div class="stack">${card('Contactos',g.ct.size?porArea(g.ct).map(contactHTML).join(''):'<small>Sin contactos.</small>')}${card('Empresa',dl([['Tipo',[...g.tipos].map(t=>TIPO[t]).join(' y ')],['Teléfono',e[1]],['Web',e[2]]]))}</div><div class="stack">${card('Obras ('+obras.length+')',obras.sort((a,b)=>b.ini.localeCompare(a.ini)).map(o=>`<div class="ct"><button class="link" data-o="${esc(o.id)}">${esc(o.n)}</button><br><small>${esc(estadoN(o.e))}</small> ${tagSit(o)}</div>`).join(''))}</div></div>`;
+}
+let shown='',depth=0;
+function route(){
+  const m=location.hash.match(/^#(obra|emp)\/(.+)$/),d=$('#detail'),l=$('#list');
+  $('#nav').hidden=!!m;d.hidden=!m;l.hidden=!!m;
+  if(!m){shown='';depth=0;return}
+  const k=decodeURIComponent(m[2]),o=m[1]==='obra'&&OB.find(x=>x.id===k||(x.r&&x.r.soc===k));
+  d.innerHTML='<button class="back" id="back">← Volver</button>'+((m[1]==='obra'?o&&obraHTML(o):empHTML(k))||'<div class="card empty">No se encontró.</div>');
+  if(shown!==location.hash){shown=location.hash;window.scrollTo(0,0)}
+}
+const go=h=>{depth++;location.hash=h};
+let last='#mapa';
+function setEstado(i){F.estado=F.estado!==''&&+F.estado===i?'':String(i);page=0;filtersUI();render()}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button,path.st');if(!b)return;const d=b.dataset;
+  if(b.id==='fbtn'){open_=!open_;b.setAttribute('aria-expanded',open_);$('.panel').hidden=!open_}
+  else if(b.id==='back'){if(depth){depth--;history.back()}else location.hash=last}
+  else if(b.id==='clear'){Object.assign(F,BASE);page=0;filtersUI();render()}
+  else if(b.id==='verestado'){Object.assign(FS.obras,FS.mapa,{q:'',emp:'',ct:''});page=0;uiTab='';last='#obras';location.hash='obras'}
+  else if(d.tab){page=0;last='#'+d.tab;location.hash=d.tab}
+  else if(d.m){metric=d.m;render()}
+  else if(d.e!==undefined)setEstado(+d.e)
+  else if(d.pg){page+=+d.pg;render()}
+  else if(d.o){if(!/^#(obra|emp)\//.test(location.hash))last=location.hash||'#mapa';go('obra/'+encodeURIComponent(d.o))}
+  else if(d.emp!==undefined){if(!/^#(obra|emp)\//.test(location.hash))last=location.hash||'#mapa';go('emp/'+d.emp)}
+  else if(d.copy){navigator.clipboard.writeText(d.copy).then(()=>b.textContent='Copiado',()=>b.textContent='Selecciona el texto para copiar')}
+});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('path.st'))setEstado(+ev.target.dataset.e)});
+$('#view').addEventListener('change',ev=>{if(ev.target.id==='sort'){sort=ev.target.value;page=0;render()}});
+$('#filters').addEventListener('input',ev=>{const k=ev.target.dataset.f;if(!k)return;F[k]=ev.target.value;page=0;render()});
+window.addEventListener('hashchange',()=>{if(/^#(obra|emp)\//.test(location.hash))route();else render()});
+// ---------- Sesión, datos y carga de Excel ----------
+const sb=window.supabase.createClient('https://xdszabrywjygoqenhctu.supabase.co','sb_publishable_cCrfKF8myxMpszlV5FDKJQ_gbw57tMe'); // clave pública; la seguridad está en las reglas de la base
+let esAdmin=false,actual=null,usuario='',nueva=null;
+const fecha=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'';
+const lee=async q=>{const {data,error}=await q;if(error)throw error;return data};
+async function todo(tabla){const out=[];for(let i=0;;i+=1000){const d=await lee(sb.from(tabla).select('*').range(i,i+999));out.push(...d);if(d.length<1000)return out}}
+function vista(v){$('#login').hidden=v!=='login';$('#main').hidden=v!=='app';$('#top').hidden=v==='login';if(v!=='app')$('#corte').textContent=''}
+async function cargaDatos(){
+  vista('app');$('#view').innerHTML='<div class="card empty">Cargando obras…</div>';
+  try{
+    const m=await lee(sb.from('miembros').select('rol').eq('email',usuario).maybeSingle());
+    if(!m){vista('app');$('#filters').innerHTML=$('#kpis').innerHTML=$('#nav').innerHTML='';$('#view').innerHTML='<div class="card empty">Tu correo no tiene acceso. Pide al administrador que te agregue en el Radar.</div>';return}
+    esAdmin=m.rol==='admin';$('#cargar').hidden=$('#respaldo').hidden=!esAdmin;
+    const [cargas,obras,contactos,empresas,ajustes,libres]=await Promise.all([
+      lee(sb.from('prosp_bimsa_cargas').select('*').order('id',{ascending:false}).limit(1)),
+      todo('obras'),todo('contactos'),todo('empresas_obra'),todo('prosp_radar_ajustes'),
+      todo('prosp_freelancers').then(d=>{dbState='ok';return d},()=>{dbState='no';return []})]);
+    actual=cargas[0]||null;
+    FREE=libres.map(x=>({...x.datos,id:x.id}));
+    const radar=obras.map(o=>o.ultima_actualizacion||'').sort().pop()||'';
+    D={...Cruce.armar({estados:MAPA.estados,bimsa:actual?actual.obras:[],obras,contactos,empresas,ajustes}),estados:MAPA.estados,paths:MAPA.paths,meta:{alto:MAPA.alto,corte:actual?actual.corte:'',radar}};
+    const viejo=actual&&(Date.parse(hoy)-Date.parse(actual.corte))/864e5>60;
+    $('#corte').innerHTML=(actual?`<span class="${viejo?'old':''}">BIMSA al ${fecha(actual.corte)}${viejo?' · toca actualizar':''}</span>`:`<span class="old">BIMSA sin cargar${esAdmin?': usa "Cargar Excel de BIMSA"':''}</span>`)+` &nbsp;Radar al ${fecha(radar)}`;
+    uiTab='';build();render();
+  }catch(e){$('#view').innerHTML='<div class="card empty">No se pudieron cargar las obras. Revisa tu conexión y vuelve a abrir la página.</div>';console.error(e)}
+}
+const caja=h=>{$('#carga').innerHTML=h;$('#carga').hidden=!h};
+async function leeExcel(f){
+  caja('Leyendo el archivo…');
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});
+    const obras=Cruce.parseBimsa(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}));
+    const m=f.name.match(/(20\d\d)(\d\d)(\d\d)/),corte=m&&!isNaN(Date.parse(m.slice(1).join('-')))?m.slice(1).join('-'):hoy;
+    const antes=new Set(actual?actual.obras.map(o=>o[0]):[]),ahora=new Set(obras.map(o=>o[0]));
+    nueva={archivo:f.name,filas:obras.length,obras};
+    caja(`<b>${esc(f.name)}</b><p>${nf.format(obras.length)} obras · ${nf.format(obras.filter(o=>!antes.has(o[0])).length)} nuevas · ${nf.format([...antes].filter(c=>!ahora.has(c)).length)} que ya no vienen${actual?' (contra la carga del '+fecha(actual.cargado_en)+')':''}</p><label>Fecha del archivo <input type="date" id="fcorte" value="${corte}" max="${hoy}"></label><p><small>Reemplaza lo que se ve de BIMSA. El Radar y los freelancers no cambian.</small></p><div class="acc"><button class="pri" id="guardar">Guardar</button><button class="btn" id="cancelar">Cancelar</button></div>`);
+  }catch(e){caja(`<div class="err">${esc(e.message||'No pude leer el archivo.')}</div><div class="acc"><button class="btn" id="cancelar">Cerrar</button></div>`)}
+}
+async function guardaCarga(b){
+  b.disabled=true;b.textContent='Guardando…';
+  const {error}=await sb.from('prosp_bimsa_cargas').insert({...nueva,corte:$('#fcorte').value||hoy});
+  if(error){b.disabled=false;b.textContent='Guardar';b.parentElement.insertAdjacentHTML('beforebegin',`<p class="err">No se guardó: ${esc(error.message)}</p>`);return}
+  nueva=null;caja('');await cargaDatos();
+}
+$('#top').addEventListener('click',ev=>{
+  const id=ev.target.id;
+  if(id==='cargar')$('#archivo').click();
+  else if(id==='salir')sb.auth.signOut();
+  else if(id==='respaldo'){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(FREE.length?FREE:[{aviso:'Sin reportes todavía'}]),'Freelancers');XLSX.writeFile(wb,'freelancers-'+hoy+'.xlsx')}
+});
+$('#archivo').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(f)leeExcel(f)});
+$('#carga').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.id==='cancelar'){nueva=null;caja('')}else if(b.id==='guardar')guardaCarga(b)});
+$('#login').addEventListener('submit',async ev=>{
+  ev.preventDefault();const a=$('#aviso');a.hidden=true;
+  const {error}=await sb.auth.signInWithPassword({email:$('#correo').value.trim(),password:$('#clave').value});
+  if(error){a.textContent=error.message==='Invalid login credentials'?'Correo o contraseña incorrectos.':error.message;a.hidden=false}
+});
+// Supabase repite SIGNED_IN al recuperar el foco: solo recargar si cambia el usuario
+sb.auth.onAuthStateChange((_,s)=>{const u=s&&s.user?s.user.email.toLowerCase():'';
+  if(!u){usuario='';D=null;actual=null;FREE=[];caja('');$('#view').innerHTML='';$('#detail').innerHTML='';vista('login')}
+  else if(u!==usuario){usuario=u;setTimeout(cargaDatos,0)}});
+</script></body></html>
