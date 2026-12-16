@@ -96,7 +96,7 @@ const BASE={q:'',estado:'',emp:'',tipo:'',fuente:'',vig:'vig',cl:'',ct:''};
 const CAMPOS={mapa:['cl','tipo','fuente','vig','estado'],obras:['q','cl','estado','emp','tipo','fuente','vig'],empresas:['q','emp','estado','fuente','ct']};
 const FS={mapa:{...BASE},obras:{...BASE},empresas:{...BASE}};
 let F=FS.mapa,uiTab='';
-let sort='pri',open_=false;
+let sort='pri';
 try{const m=JSON.parse(localStorage.getItem('socomb-filtros-tab')||'{}');for(const t in FS)for(const k of CAMPOS[t])if(m[t]&&typeof m[t][k]==='string')FS[t][k]=m[t][k];if(['pri','ini','inv'].includes(m.sort))sort=m.sort}catch(e){}
 const guarda=()=>{try{localStorage.setItem('socomb-filtros-tab',JSON.stringify({...FS,sort}))}catch(e){}};
 const activos=()=>Object.keys(BASE).filter(k=>k!=='q'&&F[k]!==BASE[k]).length;
@@ -154,9 +154,8 @@ function filtersUI(){
    vig:()=>`<select data-f="vig" aria-label="Vigencia"><option value="vig" ${F.vig==='vig'?'selected':''}>Solo vigentes</option><option value="all" ${F.vig==='all'?'selected':''}>Incluir vencidas</option></select>`,
    ct:()=>sel('ct','Con o sin contacto',[['1','Con contacto'],['0','Sin contacto']])};
   const orden=t==='mapa'?['fuente','cl','tipo','vig','estado']:CAMPOS[t].filter(k=>k!=='q');
-  const btn=`<button id="fbtn" class="${activos()?'on':''}" aria-expanded="${open_}">Filtros${activos()?' ('+activos()+')':''}</button>`;
   const ph=t==='empresas'?'Buscar empresa o contacto':'Buscar obra, empresa o contacto';
-  $('#filters').innerHTML=`<div class="bar">${q?`<input type="search" data-f="q" placeholder="${ph}" value="${esc(F.q)}" aria-label="Buscar">`:''}${btn}</div><div class="panel" ${open_?'':'hidden'}>`+orden.map(k=>h[k]()).join('')+'<button class="link" id="clear">Limpiar</button></div>';
+  $('#filters').innerHTML=(q?`<div class="bar"><input type="search" data-f="q" placeholder="${ph}" value="${esc(F.q)}" aria-label="Buscar"></div>`:'')+'<div class="panel">'+orden.map(k=>h[k]()).join('')+'<button class="link" id="clear">Limpiar</button></div>';
 }
 function group(list){
   const m=new Map();
@@ -217,9 +216,8 @@ function render(){
   $('#nav').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k===t}">${n}</button>`).join('');
   if(enDatos){uiTab='';route();return}
   F=FS[t];
-  if(uiTab!==t){uiTab=t;open_=false;filtersUI()}
+  if(uiTab!==t){uiTab=t;filtersUI()}
   const l=filtered();guarda();
-  const fb=$('#fbtn');if(fb){const n=activos();fb.textContent='Filtros'+(n?' ('+n+')':'');fb.classList.toggle('on',!!n)}
   kpis(l);
   $('#view').innerHTML=(F.fuente==='F'&&!FREE.length?`<div class="card empty">${dbState==='cargando'?'Cargando reportes…':dbState==='ok'?'Aún no hay reportes de freelancers. Comparte a Claude el mensaje y pide cargarlo.':'No se pudieron leer los reportes de freelancers.'}</div>`:t==='mapa'?vMapa():t==='obras'?vObras(l):t==='empresas'?vEmp(l):'');
   route();
@@ -265,8 +263,7 @@ let last='#mapa';
 function setEstado(i){F.estado=F.estado!==''&&+F.estado===i?'':String(i);page=0;filtersUI();render()}
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button,path.st');if(!b)return;const d=b.dataset;
-  if(b.id==='fbtn'){open_=!open_;b.setAttribute('aria-expanded',open_);$('.panel').hidden=!open_}
-  else if(b.id==='back'){if(depth){depth--;history.back()}else location.hash=last}
+  if(b.id==='back'){if(depth){depth--;history.back()}else location.hash=last}
   else if(b.id==='clear'){Object.assign(F,BASE);page=0;filtersUI();render()}
   else if(b.id==='verestado'){Object.assign(FS.obras,FS.mapa,{q:'',emp:'',ct:''});page=0;uiTab='';last='#obras';location.hash='obras'}
   else if(d.tab){page=0;last='#'+d.tab;location.hash=d.tab}
