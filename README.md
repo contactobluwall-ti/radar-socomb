@@ -9,7 +9,7 @@ La página se publica con GitHub Pages desde la rama main.
 
 ## Prospección de obras (`prospeccion/`)
 
-Mapa, obras y empresas que cruzan BIMSA, el Radar y los reportes de freelancers. Usa la misma cuenta del Radar.
+Mapa, obras y empresas que cruzan BIMSA, el Radar y los reportes de freelancers. Usa la misma cuenta del Radar; solo entra el rol admin. La pestaña Datos tiene la carga, el manual del Excel y el respaldo.
 
 - El administrador carga el Excel de BIMSA desde la página; cada carga queda guardada en Supabase (`prosp_bimsa_cargas`).
 - El Radar se lee en vivo. Los freelancers se guardan en `prosp_freelancers`.

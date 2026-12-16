@@ -14,6 +14,7 @@
 
   // ---------- Excel de BIMSA ----------
   const COLUMNAS = ['Clave Proyecto', 'Proyecto', 'Etapa', 'Sector', 'Genero', 'Estado Proyecto', 'Municipio Proyecto', 'Localizacion', 'Inversión (Pesos Mexicanos)', 'Fecha Inicio', 'Fecha Terminacion', 'Rol Compania', 'Compania', 'Telefono1', 'Pagina Web', 'Sup Construida (m²)', 'Descripcion', 'Acabados', 'Contacto 1', 'Puesto 1', 'Email 1'];
+  const PLANTILLA = [...COLUMNAS, 'Contacto 2', 'Puesto 2', 'Email 2', 'Contacto 3', 'Puesto 3', 'Email 3'];
   function parseBimsa(rows) {
     const h = rows.findIndex(r => r && r.some(c => String(c).trim() === 'Clave Proyecto'));
     if (h < 0) throw new Error('No encontré la columna "Clave Proyecto". ¿Es el Excel de BIMSA?');
@@ -150,6 +151,6 @@
     return { empresas: EMP, contactos: CT, obras: OB };
   }
 
-  const api = { norm, key, parseBimsa, armar };
+  const api = { norm, key, parseBimsa, armar , PLANTILLA};
   if (typeof module !== 'undefined') module.exports = api; else root.Cruce = api;
 })(this);
