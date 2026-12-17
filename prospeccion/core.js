@@ -14,7 +14,7 @@
 
   // ---------- Excel de BIMSA ----------
   const COLUMNAS = ['Clave Proyecto', 'Proyecto', 'Etapa', 'Sector', 'Genero', 'Estado Proyecto', 'Municipio Proyecto', 'Localizacion', 'Inversión (Pesos Mexicanos)', 'Fecha Inicio', 'Fecha Terminacion', 'Rol Compania', 'Compania', 'Telefono1', 'Pagina Web', 'Sup Construida (m²)', 'Descripcion', 'Acabados', 'Contacto 1', 'Puesto 1', 'Email 1'];
-  const PLANTILLA = [...COLUMNAS, 'Contacto 2', 'Puesto 2', 'Email 2', 'Contacto 3', 'Puesto 3', 'Email 3'];
+  const PLANTILLA = [...COLUMNAS, 'Contacto 2', 'Puesto 2', 'Email 2', 'Contacto 3', 'Puesto 3', 'Email 3', 'Telefono2', 'Telefono3', 'Extension 1', 'Extension 2', 'Extension 3'];
   function parseBimsa(rows) {
     const h = rows.findIndex(r => r && r.some(c => String(c).trim() === 'Clave Proyecto'));
     if (h < 0) throw new Error('No encontré la columna "Clave Proyecto". ¿Es el Excel de BIMSA?');
@@ -32,9 +32,9 @@
       const ct = [];
       for (const i of [1, 2, 3]) {
         const n = col['Contacto ' + i] === undefined ? '' : s('Contacto ' + i), m = col['Email ' + i] === undefined ? '' : s('Email ' + i).toLowerCase();
-        if (n || m) ct.push([n, col['Puesto ' + i] === undefined ? '' : s('Puesto ' + i), m]);
+        if (n || m) ct.push([n, col['Puesto ' + i] === undefined ? '' : s('Puesto ' + i), m, col['Extension ' + i] === undefined ? '' : s('Extension ' + i)]);
       }
-      obras.push([clave, s('Proyecto'), s('Etapa'), s('Sector'), s('Genero'), s('Estado Proyecto'), s('Municipio Proyecto'), s('Localizacion'), num('Inversión (Pesos Mexicanos)'), s('Fecha Inicio').slice(0, 10), s('Fecha Terminacion').slice(0, 10), s('Rol Compania'), s('Compania'), s('Telefono1'), s('Pagina Web'), ct, num('Sup Construida (m²)'), s('Descripcion').slice(0, 320), s('Acabados').slice(0, 320)]);
+      obras.push([clave, s('Proyecto'), s('Etapa'), s('Sector'), s('Genero'), s('Estado Proyecto'), s('Municipio Proyecto'), s('Localizacion'), num('Inversión (Pesos Mexicanos)'), s('Fecha Inicio').slice(0, 10), s('Fecha Terminacion').slice(0, 10), s('Rol Compania'), s('Compania'), [...new Set(['Telefono1', 'Telefono2', 'Telefono3'].map(c => col[c] === undefined ? '' : s(c)).filter(Boolean))].join(' / '), s('Pagina Web'), ct, num('Sup Construida (m²)'), s('Descripcion').slice(0, 320), s('Acabados').slice(0, 320)]);
     }
     if (!obras.length) throw new Error('El archivo no trae obras.');
     return obras;
@@ -74,7 +74,7 @@
       if (t && comp) {
         const c = compania(comp, tel, web);
         links = [[c, t]];
-        ids = [...new Set(cts.map(x => contacto(c, x[0], x[1], x[2])))];
+        ids = [...new Set(cts.map(x => { const i = contacto(c, x[0], x[1], x[2]); if (x[3] && !CT[i][7]) { CT[i][7] = x[3]; CT[i][8] = tel; } return i; }))];
       }
       const o = { id: clave, n: nombre, f: ['B'], e: estadoDe(estado), mun, dir, tipo: tipoObra(genero), gen: genero, etapa, sector, inv, ini, fin, emp: links, ct: ids, m2, desc, acab };
       const nd = norm(dir);
