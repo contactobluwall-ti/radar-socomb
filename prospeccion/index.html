@@ -149,17 +149,28 @@ function build(){
 const tipoOK=o=>!F.emp||(F.emp==='N'?!o.emp.length:o.emp.some(l=>l[1]===F.emp));
 const segOK=o=>F.seg==='todas'||(!F.seg?!CERRADAS.includes(o.est):(o.est||'validar')===F.seg);
 const filtered=skipEstado=>OB.filter(o=>(F===FS.empresas||!F.q||o.txt.includes(norm(F.q)))&&(skipEstado||F.estado===''||o.e===+F.estado)&&tipoOK(o)&&(!F.tipo||o.tipo===F.tipo)&&(!F.fuente||o.f.includes(F.fuente))&&(F.vig!=='vig'||o.sit!=='Término vencido')&&(!F.cl||o.cl===+F.cl)&&segOK(o));
+// Opciones de cada filtro; los conteos se calculan con los demás filtros puestos
+let OPTS={};
+function conteos(){
+  const contar=()=>F===FS.empresas?emps(filtered()).length:filtered().length;
+  for(const el of document.querySelectorAll('#filters select')){
+    const k=el.dataset.f,actual=String(F[k]),previo=F[k];
+    el.innerHTML=OPTS[k].map(([v,t],i)=>{F[k]=String(v);const n=contar();F[k]=previo;
+      return n||!i||String(v)===actual||k==='vig'?`<option value="${esc(v)}" ${String(v)===actual?'selected':''}>${esc(t)} (${nf.format(n)})</option>`:''}).join('');
+  }
+}
 function filtersUI(){
-  const sel=(k,all,opts)=>`<select data-f="${k}" aria-label="${all}"><option value="">${all}</option>${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(F[k])===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  OPTS={};
+  const sel=(k,all,opts,label=all)=>{OPTS[k]=[...(all===null?[]:[['',all]]),...opts];return `<select data-f="${k}" aria-label="${label}"></select>`};
   const t=uiTab,q=CAMPOS[t].includes('q');
   const h={
-   seg:()=>`<select data-f="seg" aria-label="Estatus"><option value="">En prospección</option>${[...Object.entries(EST).map(([k,v])=>[k,v[0]]),['todas','Todos los estatus']].map(([v,t])=>`<option value="${v}" ${F.seg===v?'selected':''}>${t}</option>`).join('')}</select>`,
+   seg:()=>sel('seg','En prospección',[...Object.entries(EST).map(([k,v])=>[k,v[0]]),['todas','Todos los estatus']],'Estatus'),
    cl:()=>sel('cl','Toda clasificación',Object.entries(CLASES).slice(0,4).map(([k,v])=>[k,v[0]])),
    estado:()=>t==='mapa'?'<small>El estado se elige tocando el mapa.</small>':sel('estado','Todo México',D.estados.map((e,i)=>[i,e])),
    emp:()=>t==='empresas'?sel('emp','Desarrolladoras y constructoras',[['D','Solo desarrolladoras'],['C','Solo constructoras']]):sel('emp','Desarrolladoras y constructoras',[['D','Con desarrolladora'],['C','Con constructora'],['N','Sin empresa identificada']]),
    tipo:()=>sel('tipo','Todo tipo de obra',[...new Set(OB.map(o=>o.tipo))].sort((a,b)=>a.localeCompare(b,'es')).map(v=>[v,v])),
    fuente:()=>sel('fuente','Todas las fuentes',Object.entries(SRC)),
-   vig:()=>`<select data-f="vig" aria-label="Vigencia"><option value="vig" ${F.vig==='vig'?'selected':''}>Solo vigentes</option><option value="all" ${F.vig==='all'?'selected':''}>Incluir vencidas</option></select>`,
+   vig:()=>sel('vig',null,[['vig','Solo vigentes'],['all','Incluir vencidas']],'Vigencia'),
    ct:()=>sel('ct','Con o sin contacto',[['1','Con contacto'],['0','Sin contacto']])};
   const orden=t==='mapa'?['seg','fuente','cl','tipo','vig','estado']:CAMPOS[t].filter(k=>k!=='q');
   const ph=t==='empresas'?'Buscar empresa o contacto':'Buscar obra, empresa o contacto';
@@ -225,6 +236,7 @@ function render(){
   if(enDatos){uiTab='';route();return}
   F=FS[t];
   if(uiTab!==t){uiTab=t;filtersUI()}
+  conteos();
   const l=filtered();guarda();
   kpis(l);
   $('#view').innerHTML=(F.fuente==='F'&&!FREE.length?`<div class="card empty">${dbState==='cargando'?'Cargando reportes…':dbState==='ok'?'Aún no hay reportes de freelancers. Comparte a Claude el mensaje y pide cargarlo.':'No se pudieron leer los reportes de freelancers.'}</div>`:t==='mapa'?vMapa():t==='obras'?vObras(l):t==='empresas'?vEmp(l):'');
